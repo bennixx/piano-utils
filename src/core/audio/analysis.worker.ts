@@ -3,6 +3,7 @@
  * Also records raw audio on request (test recordings). Later phases add polyphonic analysis here.
  */
 import { PitchDetector } from '../dsp/pitch';
+import { PolyDetector } from '../dsp/poly';
 import type { FromWorker, ToWorker } from './messages';
 
 const post = (msg: FromWorker) => (self as unknown as Worker).postMessage(msg);
@@ -14,6 +15,11 @@ let sinceLast = 0;
 let hop = 1024;
 let frameBuf = new Float64Array(0);
 let rate = 48000;
+
+// polyphonic analysis (only while someone needs it)
+let poly: PolyDetector | null = null;
+let polyBuf = new Float64Array(0);
+let polyBlocks = 0;
 
 // recording
 let rec: Float32Array[] | null = null;
@@ -56,6 +62,23 @@ function analyse() {
   post({ type: 'pitch', freq: r.freq, clarity: r.clarity, rms: r.rms, time: performance.now() });
 }
 
+function analysePoly() {
+  if (!poly) return;
+  const n = poly.opts.frameSize;
+  if (polyBuf.length !== n) polyBuf = new Float64Array(n);
+  const len = ring.length;
+  let start = writePos - n;
+  if (start < 0) start += len;
+  for (let i = 0; i < n; i++) polyBuf[i] = ring[(start + i) % len];
+  const r = poly.detect(polyBuf);
+  let max = 0;
+  for (let i = 0; i < r.activations.length; i++) max = Math.max(max, r.activations[i]);
+  const activations = new Float32Array(r.activations.length);
+  if (max > 0) for (let i = 0; i < activations.length; i++) activations[i] = r.activations[i] / max;
+  const msg: FromWorker = { type: 'poly', notes: r.notes, activations, rms: r.rms, time: performance.now() };
+  (self as unknown as Worker).postMessage(msg, [activations.buffer]);
+}
+
 function onBlock(block: Float32Array) {
   const len = ring.length;
   for (let i = 0; i < block.length; i++) {
@@ -71,6 +94,11 @@ function onBlock(block: Float32Array) {
   if (sinceLast >= hop) {
     sinceLast = 0;
     analyse();
+    // the polyphonic analysis is heavier: every second hop (~43 ms)
+    if (poly && ++polyBlocks >= 2) {
+      polyBlocks = 0;
+      analysePoly();
+    }
   }
 }
 
@@ -81,7 +109,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     detector = new PitchDetector(msg.sampleRate, frameSize);
     rate = msg.sampleRate;
     // long enough for the analysis frame and for half a second of recording pre-roll
-    ring = new Float32Array(Math.max(frameSize * 2, Math.ceil(msg.sampleRate * 0.5)));
+    ring = new Float32Array(Math.max(16384, frameSize * 2, Math.ceil(msg.sampleRate * 0.5)));
     frameBuf = new Float64Array(frameSize);
     writePos = 0;
     hop = Math.round(msg.sampleRate * 0.02); // ~50 analyses per second
@@ -96,5 +124,8 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     recMax = Math.round(msg.maxSeconds * rate) + pre.length;
   } else if (msg.type === 'record-stop') {
     finishRecording();
+  } else if (msg.type === 'poly') {
+    if (!msg.enabled) poly = null;
+    else if (!poly || poly.opts.a4 !== msg.a4) poly = new PolyDetector(rate, { a4: msg.a4 });
   }
 };

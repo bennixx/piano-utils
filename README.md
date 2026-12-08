@@ -18,3 +18,17 @@ npm run build   # Produktions-Build nach dist/
 ```
 
 Jeder Push auf `main` wird automatisch gebaut und auf GitHub Pages veröffentlicht.
+
+## Auswertung von Testaufnahmen
+
+Aufnahmen aus *Labor → Testaufnahmen* (ZIP) in `testdata/` legen – der Ordner ist von Git
+ausgenommen. Die Werkzeuge nehmen automatisch die neueste ZIP-Datei:
+
+```sh
+npm run tool tools/eval-mono.ts       # Einzeltöne: Pegel, Stimmgerät, Stimmungs-Check
+npm run tool tools/eval-partials.ts   # Teiltöne, Inharmonizität, Vergleich mit MPM
+npm run tool tools/eval-poly.ts -- --verbose   # mehrstimmige Erkennung je Aufnahme
+npm run tool tools/eval-verify.ts     # Prüf-Modus des Trainers
+npm run tool tools/sweep-poly.ts      # Parameter-Suche
+npm run tool tools/extract-profile.ts # Teiltonprofil neu erzeugen (src/core/dsp/piano-profile.ts)
+```

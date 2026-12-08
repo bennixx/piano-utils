@@ -5,6 +5,7 @@
  * sharp), collect readings until they agree, store the median deviation from equal temperament.
  */
 import type { PitchMessage } from '../audio/messages';
+import { SIGNAL_RMS } from '../audio/levels';
 import { freqToMidi, PIANO_HIGHEST, PIANO_LOWEST, isBlackKey } from '../theory/notes';
 import { median } from './live';
 
@@ -55,7 +56,7 @@ export class CheckSession {
   readonly results = new Map<number, KeyMeasurement>();
   /** key being measured, null when every key is done */
   target: number | null;
-  opts: SessionOptions = { minClarity: 0.9, minRms: 0.003, settleFrames: 5, needFrames: 12, maxFrames: 60, tolerance: 3 };
+  opts: SessionOptions = { minClarity: 0.9, minRms: SIGNAL_RMS, settleFrames: 5, needFrames: 12, maxFrames: 60, tolerance: 3 };
 
   private samples: number[] = [];
   private settle = 0;
@@ -118,10 +119,14 @@ export class CheckSession {
       return null;
     }
     this.wrong = 0;
-    if (++this.settle <= this.opts.settleFrames) return { type: 'progress', fraction: 0 };
+    // treble tones fade within a fraction of a second: settle and measure faster there
+    const treble = target >= 84;
+    const settleFrames = treble ? Math.min(3, this.opts.settleFrames) : this.opts.settleFrames;
+    const needFrames = treble ? Math.min(8, this.opts.needFrames) : this.opts.needFrames;
+    if (++this.settle <= settleFrames) return { type: 'progress', fraction: 0 };
 
     this.samples.push(d * 100);
-    const { needFrames, maxFrames, tolerance } = this.opts;
+    const { maxFrames, tolerance } = this.opts;
     if (this.samples.length < needFrames) return { type: 'progress', fraction: this.samples.length / needFrames };
 
     const recent = this.samples.slice(-needFrames);

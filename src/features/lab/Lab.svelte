@@ -6,7 +6,7 @@
   import Keyboard, { type Highlight } from '../../ui/Keyboard.svelte';
   import Staff from '../../ui/Staff.svelte';
   import MicButton from '../../ui/MicButton.svelte';
-  import { input, press, release } from '../../lib/input.svelte';
+  import { input, press, release, setMicMode } from '../../lib/input.svelte';
   import { settings } from '../../lib/settings.svelte';
   import { noteHub } from '../../core/input/hub';
   import { chordSymbol, detectChords, inversionName, spellNotesForChord } from '../../core/theory/chords';
@@ -24,6 +24,14 @@
   const best = $derived(candidates[0] ?? null);
   const spelled = $derived(spellNotesForChord(input.active, best));
   const highlights = $derived(Object.fromEntries(input.active.map((m) => [m, 'active' as Highlight])));
+
+  // polyphonic recognition only while this page is open (it costs CPU)
+  let polyWanted = $state(false);
+  $effect(() => {
+    setMicMode(polyWanted ? 'poly' : 'mono', settings.a4);
+  });
+  $effect(() => () => setMicMode('mono'));
+  const polyNotes = $derived((input.poly?.notes ?? []).filter((n) => n.strength >= 0.25));
 
   const live = $derived.by(() => {
     const p = input.pitch;
@@ -48,7 +56,25 @@
   <section class="card">
     <h2>Mikrofon</h2>
     <MicButton />
-    {#if input.mic === 'on'}
+    <div class="seg" role="radiogroup" aria-label="Erkennung">
+      <button role="radio" aria-checked={!polyWanted} class:sel={!polyWanted} onclick={() => (polyWanted = false)}>Einzelton</button>
+      <button role="radio" aria-checked={polyWanted} class:sel={polyWanted} onclick={() => (polyWanted = true)}>Mehrere Töne (Test)</button>
+    </div>
+    {#if input.mic === 'on' && polyWanted}
+      <p class="muted small">
+        Erkennt Akkorde über das Mikrofon. Noch in Erprobung: Tonnamen stimmen meist, die Oktave nicht immer –
+        besonders im tiefen Bass.
+      </p>
+      <div class="live">
+        {#if polyNotes.length}
+          {#each polyNotes as n (n.midi)}
+            <span class="chip strength" style:--s={n.strength}>{midiNameBoth(n.midi, settings.naming)}<sub>{Math.floor(n.midi / 12) - 1}</sub></span>
+          {/each}
+        {:else}
+          <span class="muted">Spiel einen Akkord …</span>
+        {/if}
+      </div>
+    {:else if input.mic === 'on'}
       <div class="live">
         {#if live}
           <span class="note">{midiNameBoth(live.midi, settings.naming)}<sub>{Math.floor(live.midi / 12) - 1}</sub></span>
@@ -168,6 +194,34 @@
   .chip.alt {
     background: transparent;
     border: 1px solid var(--border);
+  }
+  .seg {
+    display: flex;
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 3px;
+    margin-top: 0.75rem;
+    max-width: 26rem;
+  }
+  .seg button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    min-height: 2.1rem;
+    color: var(--muted);
+  }
+  .seg button.sel {
+    background: var(--surface);
+    color: var(--text);
+  }
+  .small {
+    font-size: 0.85rem;
+    margin: 0.6rem 0 0;
+  }
+  .chip.strength {
+    font-size: 1.15rem;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--accent) calc(var(--s) * 45%), var(--surface-2));
   }
   .controls {
     margin-bottom: 0.5rem;

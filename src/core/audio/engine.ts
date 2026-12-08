@@ -5,7 +5,7 @@
  * Must be started from a user gesture (tap), otherwise browsers keep the AudioContext suspended.
  */
 import captureWorkletUrl from './capture.worklet.ts?worker&url';
-import type { FromWorker, PitchMessage, ToWorker } from './messages';
+import type { FromWorker, PitchMessage, PolyMessage, ToWorker } from './messages';
 
 export interface Recording {
   samples: Float32Array;
@@ -13,6 +13,7 @@ export interface Recording {
 }
 
 export type PitchListener = (p: PitchMessage) => void;
+export type PolyListener = (p: PolyMessage) => void;
 export type MicState = 'off' | 'starting' | 'on' | 'denied' | 'error';
 
 export class AudioEngine {
@@ -24,6 +25,9 @@ export class AudioEngine {
   private worker: Worker | null = null;
   private wakeLock: WakeLockSentinel | null = null;
   private pitchListeners = new Set<PitchListener>();
+  private polyListeners = new Set<PolyListener>();
+  private polyUsers = 0;
+  private polyA4 = 440;
   private stateListeners = new Set<(s: MicState, error?: string) => void>();
   private pendingRecording: { resolve: (r: Recording) => void; reject: (e: Error) => void } | null = null;
   state: MicState = 'off';
@@ -60,6 +64,7 @@ export class AudioEngine {
       this.worker = new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e: MessageEvent<FromWorker>) => {
         if (e.data.type === 'pitch') for (const l of this.pitchListeners) l(e.data);
+        else if (e.data.type === 'poly') for (const l of this.polyListeners) l(e.data);
         else if (e.data.type === 'recording') {
           this.pendingRecording?.resolve({ samples: e.data.samples, sampleRate: e.data.sampleRate });
           this.pendingRecording = null;
@@ -69,6 +74,7 @@ export class AudioEngine {
       this.node.port.postMessage({ type: 'connect', port: channel.port1 }, [channel.port1]);
       const init: ToWorker = { type: 'init', sampleRate: ctx.sampleRate, port: channel.port2 };
       this.worker.postMessage(init, [channel.port2]);
+      this.sendPoly();
 
       await this.requestWakeLock();
       this.setState('on');
@@ -132,6 +138,33 @@ export class AudioEngine {
   /** Wake locks are released when the page is hidden; call when it becomes visible again. */
   async restoreWakeLock() {
     if (this.state === 'on' && (!this.wakeLock || this.wakeLock.released)) await this.requestWakeLock();
+  }
+
+  /**
+   * Run the polyphonic analysis while at least one caller needs it (it costs noticeably more CPU
+   * than the single-note pitch detection). Returns a function that releases the request.
+   */
+  usePoly(a4: number): () => void {
+    this.polyUsers++;
+    this.polyA4 = a4;
+    this.sendPoly();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.polyUsers--;
+      this.sendPoly();
+    };
+  }
+
+  private sendPoly() {
+    const msg: ToWorker = { type: 'poly', enabled: this.polyUsers > 0, a4: this.polyA4 };
+    this.worker?.postMessage(msg);
+  }
+
+  onPoly(l: PolyListener): () => void {
+    this.polyListeners.add(l);
+    return () => this.polyListeners.delete(l);
   }
 
   onPitch(l: PitchListener): () => void {

@@ -37,7 +37,7 @@ export class PitchDetector {
   constructor(sampleRate: number, frameSize: number, options: PitchDetectorOptions = {}) {
     this.sampleRate = sampleRate;
     this.frameSize = frameSize;
-    this.opts = { minFreq: 25, maxFreq: 4500, threshold: 0.9, minRms: 0.002, ...options };
+    this.opts = { minFreq: 25, maxFreq: 4500, threshold: 0.9, minRms: 0.0001, ...options };
     const fftSize = nextPow2(frameSize * 2);
     this.fft = new FFT(fftSize);
     this.re = new Float64Array(fftSize);

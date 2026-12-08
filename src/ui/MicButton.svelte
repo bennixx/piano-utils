@@ -1,11 +1,10 @@
 <script lang="ts">
+  import { toDb } from '../core/audio/levels';
   import { input, toggleMic } from '../lib/input.svelte';
 
   const level = $derived.by(() => {
-    const rms = input.pitch?.rms ?? 0;
-    if (rms <= 0) return 0;
-    const db = 20 * Math.log10(rms);
-    return Math.max(0, Math.min(1, (db + 60) / 60));
+    // −80 … −10 dBFS: phones deliver the raw signal, a loud piano is often only around −35 dBFS
+    return Math.max(0, Math.min(1, (toDb(input.pitch?.rms ?? 0) + 80) / 70));
   });
 
   const label = $derived(

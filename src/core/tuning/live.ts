@@ -3,6 +3,7 @@
  * (so the display doesn't flicker between neighbours) and a stability measure.
  */
 import type { PitchMessage } from '../audio/messages';
+import { SIGNAL_RMS } from '../audio/levels';
 import { freqToMidi, midiToFreq } from '../theory/notes';
 
 export interface LiveReading {
@@ -27,7 +28,7 @@ export class LiveTuner {
   private switchCount = 0;
   private silent = 0;
   minClarity = 0.88;
-  minRms = 0.003;
+  minRms = SIGNAL_RMS;
   window = 7;
 
   push(p: PitchMessage, a4: number): LiveReading | null {

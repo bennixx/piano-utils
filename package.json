@@ -1,16 +1,17 @@
 {
   "name": "piano-utils",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p tools/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "icons": "pwa-assets-generator --preset minimal-2023 public/icon.svg"
+    "icons": "pwa-assets-generator --preset minimal-2023 public/icon.svg",
+    "tool": "node tools/run.mjs"
   },
   "dependencies": {
     "vexflow": "^5.11.0"

@@ -31,8 +31,15 @@
     ok: 'Pegel gut',
     quiet: 'Sehr leise – Gerät näher ans Klavier oder kräftiger anschlagen',
     clipped: 'Übersteuert – Gerät etwas weiter weg legen',
-    silent: 'Kein Signal',
+    silent: 'Kein Ton aufgenommen',
   };
+
+  /** the silence item is supposed to stay quiet */
+  const fine = (notes: number[], verdict: LevelInfo['verdict']) => (notes.length === 0 ? verdict !== 'clipped' : verdict === 'ok');
+  const verdictText = (notes: number[], level: LevelInfo) =>
+    notes.length === 0
+      ? `Raumgeräusch ${Math.round(level.maxDb)} dB`
+      : `${VERDICT[level.verdict]} · Abstand zum Rauschen ${Math.round(level.snr)} dB`;
 
   const item = $derived(PROTOCOL[recorder.current]);
   const done = $derived(PROTOCOL.filter((p) => recorder.summaries[p.id]).length);
@@ -132,7 +139,7 @@
   <div class="row">
     <span class="muted">{recorder.current + 1} / {PROTOCOL.length} · {item.group}</span>
     <span class="spacer"></span>
-    {#if recorder.summaries[item.id]}<span class="badge {recorder.summaries[item.id].verdict}">✓ aufgenommen</span>{/if}
+    {#if recorder.summaries[item.id]}<span class="badge" class:ok={fine(item.notes, recorder.summaries[item.id].verdict)}>✓ aufgenommen</span>{/if}
   </div>
   <div class="title">{item.title}</div>
   <p class="instr">{item.instruction}</p>
@@ -151,7 +158,7 @@
     </div>
   {:else}
     {#if last?.key === item.id}
-      <p class="verdict {last.level.verdict}">{VERDICT[last.level.verdict]} (Spitze {(last.level.peak * 100).toFixed(0)} %)</p>
+      <p class="verdict" class:ok={fine(item.notes, last.level.verdict)}>{verdictText(item.notes, last.level)}</p>
     {/if}
     <div class="row center">
       <button onclick={() => go(recorder.current - 1)} disabled={recorder.current === 0} aria-label="Vorherige">◀</button>
@@ -176,7 +183,7 @@
   <div class="grid">
     {#each PROTOCOL as p, i (p.id)}
       {@const s = recorder.summaries[p.id]}
-      <button class="cell" class:sel={i === recorder.current} class:done={!!s} class:warn={s && s.verdict !== 'ok'} onclick={() => go(i)} title={p.title}>
+      <button class="cell" class:sel={i === recorder.current} class:done={!!s} class:warn={s && !fine(p.notes, s.verdict)} onclick={() => go(i)} title={p.title}>
         <span class="n">{i + 1}</span>
         <span class="t">{p.title}</span>
       </button>
@@ -213,7 +220,7 @@
     {/if}
   </div>
   {#if last && last.key.startsWith('eigene-')}
-    <p class="verdict {last.level.verdict}">{VERDICT[last.level.verdict]}</p>
+    <p class="verdict" class:ok={fine([0], last.level.verdict)}>{verdictText([0], last.level)}</p>
   {/if}
   {#if own.length}
     <ul class="own">
@@ -303,14 +310,10 @@
   .verdict {
     margin: 0;
     text-align: center;
+    color: #f0b36e;
   }
   .verdict.ok {
     color: #7fd18b;
-  }
-  .verdict.quiet,
-  .verdict.clipped,
-  .verdict.silent {
-    color: #f0b36e;
   }
   .badge {
     font-size: 0.8rem;

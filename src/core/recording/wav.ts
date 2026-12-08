@@ -39,11 +39,20 @@ export function decodeWav(bytes: Uint8Array): { samples: Float32Array; sampleRat
 export interface LevelInfo {
   peak: number;
   rms: number;
+  /** level of the loudest 50 ms (RMS, dBFS) */
+  maxDb: number;
+  /** distance between the loudest part and the background noise in dB */
+  snr: number;
   /** level verdict for a piano recording */
   verdict: 'ok' | 'quiet' | 'clipped' | 'silent';
 }
 
-export function levelInfo(samples: Float32Array): LevelInfo {
+/**
+ * Judge a recording. Phones deliver the raw microphone signal (no automatic gain) with a lot of
+ * headroom, so a loud piano often peaks around −30 dBFS – that is fine as long as it stands well
+ * above the background noise. The noise is the quietest tenth of the recording (the pre-roll).
+ */
+export function levelInfo(samples: Float32Array, sampleRate = 48000): LevelInfo {
   let peak = 0;
   let sum = 0;
   let clipped = 0;
@@ -54,6 +63,22 @@ export function levelInfo(samples: Float32Array): LevelInfo {
     sum += a * a;
   }
   const rms = Math.sqrt(sum / Math.max(1, samples.length));
-  const verdict = peak < 0.005 ? 'silent' : peak < 0.05 ? 'quiet' : clipped > 10 ? 'clipped' : 'ok';
-  return { peak, rms, verdict };
+
+  const win = Math.max(1, Math.round(sampleRate * 0.05));
+  const levels: number[] = [];
+  for (let start = 0; start + win <= samples.length; start += win) {
+    let e = 0;
+    for (let i = start; i < start + win; i++) e += samples[i] * samples[i];
+    levels.push(Math.sqrt(e / win));
+  }
+  if (!levels.length) levels.push(rms);
+  levels.sort((a, b) => a - b);
+  const loudest = levels[levels.length - 1];
+  const noise = Math.max(levels[Math.floor(levels.length * 0.1)], 1e-6);
+  const maxDb = 20 * Math.log10(Math.max(loudest, 1e-9));
+  const snr = 20 * Math.log10(Math.max(loudest, 1e-9) / noise);
+
+  const verdict: LevelInfo['verdict'] =
+    clipped > 10 ? 'clipped' : maxDb < -70 || snr < 12 ? 'silent' : peak < 0.004 || snr < 25 ? 'quiet' : 'ok';
+  return { peak, rms, maxDb, snr, verdict };
 }

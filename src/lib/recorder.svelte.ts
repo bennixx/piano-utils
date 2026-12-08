@@ -5,7 +5,7 @@
 import { audioEngine } from '../core/audio/engine';
 import { buildExport } from '../core/recording/export';
 import { recordingStore, type StoredRecording } from '../core/recording/store';
-import { encodeWav, levelInfo, type LevelInfo } from '../core/recording/wav';
+import { decodeWav, encodeWav, levelInfo, type LevelInfo } from '../core/recording/wav';
 import { settings } from './settings.svelte';
 
 export interface RecordRequest {
@@ -42,10 +42,10 @@ export const recorder = $state({
   busy: false,
 });
 
-function summarize(r: StoredRecording): RecordingSummary {
-  const peak = r.peak;
-  const verdict: LevelInfo['verdict'] = peak < 0.005 ? 'silent' : peak < 0.05 ? 'quiet' : peak >= 0.99 ? 'clipped' : 'ok';
-  return { key: r.key, title: r.title, notes: r.notes, verdict, peak, bytes: r.wav.length, date: r.date };
+function summarize(r: StoredRecording, level?: LevelInfo): RecordingSummary {
+  const { samples, sampleRate } = level ? { samples: null, sampleRate: r.sampleRate } : decodeWav(r.wav);
+  const verdict = (level ?? levelInfo(samples!, sampleRate)).verdict;
+  return { key: r.key, title: r.title, notes: r.notes, verdict, peak: r.peak, bytes: r.wav.length, date: r.date };
 }
 
 export async function loadRecordings() {
@@ -74,7 +74,7 @@ export async function record(req: RecordRequest): Promise<LevelInfo | null> {
     recorder.startedAt = performance.now();
     recorder.seconds = req.seconds;
     const r = await audioEngine.record(req.seconds, 0.3);
-    const level = levelInfo(r.samples);
+    const level = levelInfo(r.samples, r.sampleRate);
     const stored: StoredRecording = {
       key: req.key,
       title: req.title,
@@ -88,7 +88,7 @@ export async function record(req: RecordRequest): Promise<LevelInfo | null> {
     };
     await recordingStore.put(stored);
     cache.set(stored.key, stored);
-    recorder.summaries[stored.key] = { ...summarize(stored), verdict: level.verdict };
+    recorder.summaries[stored.key] = summarize(stored, level);
     return level;
   } catch (e) {
     recorder.error = (e as Error).message;
@@ -104,11 +104,15 @@ export function stopEarly() {
 
 let player: HTMLAudioElement | null = null;
 
+/** Play a recording, raised to a comfortable volume (the raw microphone signal is often quiet). */
 export function play(key: string) {
   const r = cache.get(key);
   if (!r) return;
   player?.pause();
-  const url = URL.createObjectURL(new Blob([r.wav as BlobPart], { type: 'audio/wav' }));
+  const { samples, sampleRate } = decodeWav(r.wav);
+  const gain = Math.min(30, 0.9 / Math.max(r.peak, 1e-4));
+  for (let i = 0; i < samples.length; i++) samples[i] *= gain;
+  const url = URL.createObjectURL(new Blob([encodeWav(samples, sampleRate) as BlobPart], { type: 'audio/wav' }));
   player = new Audio(url);
   player.onended = () => URL.revokeObjectURL(url);
   player.play().catch(() => {});

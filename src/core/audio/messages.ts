@@ -25,7 +25,14 @@ export interface RecordStop {
   type: 'record-stop';
 }
 
-export type ToWorker = WorkerInit | WorkerConfig | RecordStart | RecordStop;
+/** turn the polyphonic analysis on or off */
+export interface PolyConfig {
+  type: 'poly';
+  enabled: boolean;
+  a4: number;
+}
+
+export type ToWorker = WorkerInit | WorkerConfig | RecordStart | RecordStop | PolyConfig;
 
 export interface PitchMessage {
   type: 'pitch';
@@ -48,4 +55,14 @@ export interface RecordingMessage {
   sampleRate: number;
 }
 
-export type FromWorker = PitchMessage | ReadyMessage | RecordingMessage;
+export interface PolyMessage {
+  type: 'poly';
+  /** keys heard in this frame with their share of the strongest one (0–1) */
+  notes: { midi: number; strength: number }[];
+  /** activation of every key A0 … C8 (88 values) relative to the strongest */
+  activations: Float32Array;
+  rms: number;
+  time: number;
+}
+
+export type FromWorker = PitchMessage | ReadyMessage | RecordingMessage | PolyMessage;

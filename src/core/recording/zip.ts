@@ -88,3 +88,32 @@ export function buildZip(entries: ZipEntry[]): Uint8Array[] {
   ev.setUint32(16, offset, true);
   return [...parts, ...central, end];
 }
+
+/** Read a ZIP archive written without compression (as buildZip does). Used by tests and tools. */
+export function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  while (end >= 0 && v.getUint32(end, true) !== 0x06054b50) end--;
+  if (end < 0) throw new Error('Kein ZIP-Archiv');
+  const count = v.getUint16(end + 10, true);
+  let p = v.getUint32(end + 16, true);
+  const files = new Map<string, Uint8Array>();
+  for (let i = 0; i < count; i++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error('Defektes ZIP-Verzeichnis');
+    const method = v.getUint16(p + 10, true);
+    const crc = v.getUint32(p + 16, true);
+    const size = v.getUint32(p + 20, true);
+    const nameLen = v.getUint16(p + 28, true);
+    const extraLen = v.getUint16(p + 30, true);
+    const commentLen = v.getUint16(p + 32, true);
+    const local = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
+    if (method !== 0) throw new Error(`${name}: komprimierte Einträge werden nicht unterstützt`);
+    const dataStart = local + 30 + v.getUint16(local + 26, true) + v.getUint16(local + 28, true);
+    const data = bytes.subarray(dataStart, dataStart + size);
+    if (crc32(data) !== crc) throw new Error(`${name}: Prüfsumme falsch`);
+    files.set(name, data);
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return files;
+}

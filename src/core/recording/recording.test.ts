@@ -4,7 +4,7 @@ import { buildExport, sortRecordings } from './export';
 import { PROTOCOL } from './protocol';
 import type { StoredRecording } from './store';
 import { decodeWav, encodeWav, levelInfo } from './wav';
-import { buildZip, crc32 } from './zip';
+import { buildZip, crc32, readZip } from './zip';
 
 const concat = (parts: Uint8Array[]) => {
   const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
@@ -16,30 +16,6 @@ const concat = (parts: Uint8Array[]) => {
   return out;
 };
 
-/** Read file names and contents back from a stored (uncompressed) ZIP via its central directory. */
-function readZip(bytes: Uint8Array): Map<string, Uint8Array> {
-  const v = new DataView(bytes.buffer);
-  const end = bytes.length - 22;
-  expect(v.getUint32(end, true)).toBe(0x06054b50);
-  const count = v.getUint16(end + 10, true);
-  let p = v.getUint32(end + 16, true);
-  const files = new Map<string, Uint8Array>();
-  for (let i = 0; i < count; i++) {
-    expect(v.getUint32(p, true)).toBe(0x02014b50);
-    const size = v.getUint32(p + 20, true);
-    const nameLen = v.getUint16(p + 28, true);
-    const crc = v.getUint32(p + 16, true);
-    const local = v.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLen));
-    const localNameLen = v.getUint16(local + 26, true);
-    const data = bytes.subarray(local + 30 + localNameLen, local + 30 + localNameLen + size);
-    expect(crc32(data)).toBe(crc);
-    files.set(name, data);
-    p += 46 + nameLen;
-  }
-  return files;
-}
-
 describe('WAV', () => {
   it('kodiert und dekodiert', () => {
     const s = Float32Array.from({ length: 480 }, (_, i) => Math.sin(i / 10) * 0.5);
@@ -50,11 +26,19 @@ describe('WAV', () => {
     expect(back.sampleRate).toBe(48000);
     for (let i = 0; i < s.length; i++) expect(back.samples[i]).toBeCloseTo(s[i], 3);
   });
-  it('bewertet den Pegel', () => {
-    expect(levelInfo(new Float32Array(100)).verdict).toBe('silent');
-    expect(levelInfo(Float32Array.from({ length: 100 }, () => 0.02)).verdict).toBe('quiet');
-    expect(levelInfo(Float32Array.from({ length: 100 }, (_, i) => (i % 2 ? 0.4 : -0.4))).verdict).toBe('ok');
-    expect(levelInfo(Float32Array.from({ length: 100 }, () => 1)).verdict).toBe('clipped');
+  it('bewertet den Pegel nach Abstand zum Rauschen', () => {
+    // 0.3 s quiet background, then a tone – like a real recording with pre-roll
+    const take = (amp: number, noise = 1e-4) =>
+      Float32Array.from({ length: 48000 }, (_, i) => (i > 14400 ? amp * Math.sin(i / 7) : 0) + noise * Math.sin(i * 1.3));
+    expect(levelInfo(new Float32Array(48000)).verdict).toBe('silent');
+    expect(levelInfo(take(0)).verdict).toBe('silent');
+    // an Android phone on the music stand: peak around −30 dBFS, far above the noise → fine
+    const phone = levelInfo(take(0.03));
+    expect(phone.verdict).toBe('ok');
+    expect(phone.snr).toBeGreaterThan(40);
+    expect(levelInfo(take(0.002)).verdict).toBe('quiet');
+    expect(levelInfo(take(0.03, 0.003)).verdict).toBe('quiet'); // loud background
+    expect(levelInfo(take(1.2)).verdict).toBe('clipped');
   });
 });
 
