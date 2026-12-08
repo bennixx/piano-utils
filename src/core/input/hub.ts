@@ -41,6 +41,11 @@ export class NoteHub {
     this.emit({ type: 'off', midi, source, velocity: 0, time: performance.now() });
   }
 
+  /** Keys currently held by one source, ascending. */
+  heldBy(source: InputSource): number[] {
+    return [...this.held].filter(([, s]) => s.has(source)).map(([m]) => m).sort((a, b) => a - b);
+  }
+
   /** Release every note of one source (e.g. when the microphone is switched off). */
   releaseAll(source?: InputSource): void {
     for (const [midi, s] of [...this.held]) {

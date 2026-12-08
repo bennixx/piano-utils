@@ -47,6 +47,14 @@ Note/Akkord (Heatmap auf der Klaviatur). Optional Tonart-Bezug.
 
 **Mikrofon im Trainer:** Hier muss nicht frei erkannt, sondern nur *geprüft* werden, ob die
 erwarteten Töne klingen (und keine falschen). Das ist deutlich robuster als freie Erkennung.
+Umgesetzt (Dez. 2026): Es zählt nur Klang nach einem neuen Anschlag (der nachklingende Akkord der
+vorigen Aufgabe wird ignoriert); gelöst, wenn 3 von 4 Analysefenstern passen, und nur in den ersten
+~0,5 s nach dem Anschlag, weil der abklingende Ton mehrdeutig wird. Den tiefsten Ton bestimmt die
+jeweils stärkste Oktave jeder Tonklasse (die Erkennung schiebt Bass-Energie oft eine Oktave höher).
+Gemessen an den eigenen Aufnahmen (Akkorde bis vier Töne, `tools/eval-trainer.ts`): richtig
+gespielt wird bei Tonnamen in 98 %, mit Umkehrung in 94 %, bei exakten Tasten in 91 % erkannt,
+etwa 0,25 s nach dem Anschlag; abgewandelte Aufgaben (ein Ton daneben, ein Ton mehr/weniger,
+andere Umkehrung) werden zu 94–96 % abgelehnt.
 
 ### 1.3 Akkord-Erkenner
 - Gespielte Töne → Notennamen, Klaviatur, Notensystem, **Akkordsymbol + Alternativen** (C6 = Am7/C),
@@ -109,6 +117,8 @@ src/
     dsp/       FFT, Tonhöhenerkennung (+ Tests)
     audio/     AudioEngine, Worklet, Analyse-Worker
     input/     Noten-Hub, Touch, MIDI, Mikrofon
+    tuning/    Stimmgerät: Teiltonmessung, Check, Verlauf
+    trainer/   Notentrainer: Aufgaben, Bewertung, Mikrofon-Prüfung
   lib/         Einstellungen, Hilfsfunktionen
   ui/          Klaviatur, Notensystem, Layout
   features/    tuner/ trainer/ chords/ metronome/ …
@@ -123,7 +133,7 @@ src/
 | 1 Fundament | Setup, PWA, Theorie-Kern + Tests, FFT + MPM, Audio-Pipeline, Eingabeschicht (Touch, MIDI, Mikro einstimmig), Klaviatur, Notensystem, App-Gerüst, Labor-Seite | erledigt |
 | 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf + Vergleich, Spreizkurve, Referenzton · Messung über Teiltöne (an eigenen Aufnahmen: im Mittel 0,65 ct von der Referenz statt 4,3 ct, A0 messbar) | erledigt |
 | 3 Mehrstimmige Erkennung | ✓ Aufnahmewerkzeug (Labor → Testaufnahmen, Export als ZIP) · ✓ Auswertung der Aufnahmen vom eigenen Klavier (`tools/`) · ✓ Pegel-Schwellen und Pegelbewertung an rohes Handy-Mikrofon angepasst · ✓ Erkennung mehrerer Töne (Vorlagen + NNLS): Tonklassen bei 36 von 43 Aufnahmen exakt · ✓ Prüf-Modus: Tonklassen 93 % richtig angenommen / 98 % falsch abgelehnt, exakte Tasten 80 % / 95 % · ✓ Labor: Live-Test „Mehrere Töne“ · offen: Basic Pitch als Vergleich | weitgehend erledigt |
-| 4 Notentrainer | Stufen 1–6, alle Aufgaben-Darstellungen, Bewertung, Modi, Spaced Repetition, Statistik | offen |
+| 4 Notentrainer | ✓ Schritt 1: Stufen 1–4 (Einzelnoten, Intervalle, Drei- und Vierklänge mit Umkehrungen), Aufgabe als Noten/Tasten/Namen/Symbol, Bewertung nach Tonnamen/Umkehrung/exakt (+ „Quinte darf fehlen“), freies Üben mit Rückmeldung zu fehlenden/falschen Tönen, Prüfung über Mikrofon, MIDI und Bildschirm-Klaviatur · offen (Schritt 2): Stufen 5–6, Modi (Zeit-Challenge, Serie, Reaktionszeit), Lösung nach Zeit, Tonart-Vorzeichen, Spaced Repetition, Statistik | in Arbeit |
 | 5 Akkord-Erkenner | Live-Erkennung, Sammelmodus, Funktionsanalyse, Mitschrift | offen |
 | 6 Üben & Komponieren | Metronom, Lexikon, Skizzenbuch, Quintenzirkel, Export | offen |
 | 7 Optional | Gehörbildung, Blattspiel, Übetagebuch, Audio-Memos | offen |

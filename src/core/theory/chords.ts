@@ -116,18 +116,19 @@ export interface ChordCandidate {
   score: number;
 }
 
-function allTokens(t: ChordType): string[] {
+/** All chord tones incl. optional ones, ascending from the root. */
+export function chordTokens(t: ChordType): string[] {
   return [...t.tones, ...(t.optional ?? [])].sort((a, b) => parseInterval(a).semitones - parseInterval(b).semitones);
 }
 
 /** Spell the root so the chord needs few accidentals (Des-Dur rather than Cis-Dur). */
-function spellRoot(rootPc: number, type: ChordType, key?: Key | null): SpelledNote {
+export function spellChordRoot(rootPc: number, type: ChordType, key?: Key | null): SpelledNote {
   if (key) return spellInKey(rootPc, key);
   const options = [defaultSpelling(rootPc), spellWithPreference(rootPc, 1), spellWithPreference(rootPc, -1)];
   let best = options[0];
   let bestCost = Infinity;
   for (const root of options) {
-    const cost = allTokens(type).reduce((sum, tok) => {
+    const cost = chordTokens(type).reduce((sum, tok) => {
       const i = parseInterval(tok);
       const n = transposeSpelled(root, i.steps, i.semitones);
       return sum + Math.abs(n.acc) + (Math.abs(n.acc) > 1 ? 3 : 0);
@@ -147,7 +148,7 @@ function matchType(intervalPcs: Set<number>, type: ChordType): { omitted: string
   const allowed = new Set([...required, ...optional.map((t) => parseInterval(t).pc)]);
   for (const pc of intervalPcs) if (!allowed.has(pc)) return null;
   const omitted = optional.filter((t) => !intervalPcs.has(parseInterval(t).pc));
-  const tokens = allTokens(type).filter((t) => !omitted.includes(t));
+  const tokens = chordTokens(type).filter((t) => !omitted.includes(t));
   return { omitted, tokens };
 }
 
@@ -178,7 +179,7 @@ export function detectChords(midiNotes: Iterable<number>, key?: Key | null): Cho
       for (const type of CHORD_TYPES) {
         const m = matchType(intervals, type);
         if (!m) continue;
-        const root = spellRoot(rootPc, type, key);
+        const root = spellChordRoot(rootPc, type, key);
         const tones: ChordTone[] = m.tokens.map((token) => {
           const i = parseInterval(token);
           const note = transposeSpelled(root, i.steps, i.semitones);
@@ -265,6 +266,6 @@ export function spellNotesForChord(midiNotes: number[], c: ChordCandidate | null
 
 /** Build the MIDI notes of a chord in close position from a root MIDI note (for trainer/lexicon). */
 export function chordMidiNotes(rootMidi: number, type: ChordType, includeOptional = true): number[] {
-  const tokens = includeOptional ? allTokens(type) : [...type.tones];
+  const tokens = includeOptional ? chordTokens(type) : [...type.tones];
   return tokens.map((t) => rootMidi + parseInterval(t).semitones).sort((a, b) => a - b);
 }

@@ -6,13 +6,16 @@
   let vf = $state<VF | null>(null);
 
   interface Props {
-    /** notes to show as one chord (split at middle C onto both staves) */
+    /** notes to show as one chord (on the grand staff split at middle C onto both staves) */
     notes: SpelledPitch[];
     keySig?: Key | null;
+    /** grand staff, or a single staff with one clef */
+    clef?: 'grand' | 'treble' | 'bass';
     height?: number;
   }
 
-  let { notes, keySig = null, height = 230 }: Props = $props();
+  let { notes, keySig = null, clef = 'grand', height }: Props = $props();
+  const h = $derived(height ?? (clef === 'grand' ? 230 : 140));
 
   let el: HTMLDivElement;
   let width = $state(0);
@@ -36,37 +39,41 @@
     return noteName(k.tonic, 'en', true) + (k.mode === 'minor' ? 'm' : '');
   }
 
-  function draw(VF: VF, target: HTMLDivElement, w: number, list: SpelledPitch[], key: Key | null) {
+  function draw(VF: VF, target: HTMLDivElement, w: number, list: SpelledPitch[], key: Key | null, which: 'grand' | 'treble' | 'bass') {
     const { Accidental, Formatter, Renderer, Stave, StaveConnector, StaveNote, Voice } = VF;
     target.innerHTML = '';
     const renderer = new Renderer(target, Renderer.Backends.SVG);
-    renderer.resize(w, height);
+    renderer.resize(w, h);
     const ctx = renderer.getContext();
-    const x = 22; // room for the brace
+    const grand = which === 'grand';
+    const x = grand ? 22 : 8; // room for the brace
     const staveW = w - x - 8;
-    const treble = new Stave(x, 10, staveW).addClef('treble');
-    const bass = new Stave(x, 110, staveW).addClef('bass');
-    if (key) {
-      treble.addKeySignature(keySpec(key));
-      bass.addKeySignature(keySpec(key));
-    }
+    const staves: { stave: InstanceType<VF['Stave']>; clef: 'treble' | 'bass' }[] = grand
+      ? [
+          { stave: new Stave(x, 10, staveW).addClef('treble'), clef: 'treble' },
+          { stave: new Stave(x, 110, staveW).addClef('bass'), clef: 'bass' },
+        ]
+      : [{ stave: new Stave(x, 20, staveW).addClef(which), clef: which }];
+    if (key) for (const s of staves) s.stave.addKeySignature(keySpec(key));
     // place the chord in the middle of the free space after clef and key signature
-    const afterClef = Math.max(treble.getNoteStartX(), bass.getNoteStartX());
+    const afterClef = Math.max(...staves.map((s) => s.stave.getNoteStartX()));
     const start = afterClef + Math.max(0, (x + staveW - afterClef) / 2 - 40);
-    treble.setNoteStartX(start);
-    bass.setNoteStartX(start);
-    treble.setContext(ctx).draw();
-    bass.setContext(ctx).draw();
-    new StaveConnector(treble, bass).setType('brace').setContext(ctx).draw();
-    new StaveConnector(treble, bass).setType('singleLeft').setContext(ctx).draw();
-    new StaveConnector(treble, bass).setType('singleRight').setContext(ctx).draw();
+    for (const s of staves) s.stave.setNoteStartX(start).setContext(ctx).draw();
+    if (grand) {
+      const [treble, bass] = staves.map((s) => s.stave);
+      new StaveConnector(treble, bass).setType('brace').setContext(ctx).draw();
+      new StaveConnector(treble, bass).setType('singleLeft').setContext(ctx).draw();
+      new StaveConnector(treble, bass).setType('singleRight').setContext(ctx).draw();
+    }
 
     const keyAcc = new Map(key ? keyScale(key).map((n) => [n.letter, n.acc]) : []);
     const sorted = [...list].sort((a, b) => spelledToMidi(a) - spelledToMidi(b));
-    const groups: [SpelledPitch[], InstanceType<VF['Stave']>, string][] = [
-      [sorted.filter((n) => spelledToMidi(n) >= 60), treble, 'treble'],
-      [sorted.filter((n) => spelledToMidi(n) < 60), bass, 'bass'],
-    ];
+    const groups: [SpelledPitch[], InstanceType<VF['Stave']>, string][] = grand
+      ? [
+          [sorted.filter((n) => spelledToMidi(n) >= 60), staves[0].stave, 'treble'],
+          [sorted.filter((n) => spelledToMidi(n) < 60), staves[1].stave, 'bass'],
+        ]
+      : [[sorted, staves[0].stave, which]];
     const voices: [InstanceType<VF['Voice']>, InstanceType<VF['Stave']>][] = [];
     for (const [group, stave, clef] of groups) {
       if (group.length === 0) continue;
@@ -90,12 +97,12 @@
 
   $effect(() => {
     if (!el || width < 50 || !fontsReady || !vf) return;
-    draw(vf, el, width, notes, keySig);
+    draw(vf, el, width, notes, keySig, clef);
   });
 </script>
 
 <div class="staff" bind:clientWidth={width}>
-  <div bind:this={el} style:height="{height}px"></div>
+  <div bind:this={el} style:height="{h}px"></div>
 </div>
 
 <style>

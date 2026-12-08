@@ -3,6 +3,7 @@
   import LabPage from './features/lab/LabPage.svelte';
   import Settings from './features/settings/Settings.svelte';
   import Placeholder from './features/Placeholder.svelte';
+  import Trainer from './features/trainer/Trainer.svelte';
   import Tuner from './features/tuner/Tuner.svelte';
   import './lib/input.svelte';
 
@@ -54,16 +55,7 @@
   {:else if route === 'stimmen'}
     <Tuner />
   {:else if route === 'trainer'}
-    <Placeholder
-      title="Notentrainer"
-      phase={4}
-      items={[
-        'Aufgaben als Tasten, Noten, Notennamen oder Akkordsymbole',
-        'Stufen: Einzelnoten bis alterierte Akkorde',
-        'Prüfung über Mikrofon, Bildschirm-Klaviatur oder MIDI',
-        'Wiederholung schwacher Aufgaben und Statistik',
-      ]}
-    />
+    <Trainer />
   {:else if route === 'akkorde'}
     <Placeholder
       title="Akkord-Erkenner"
