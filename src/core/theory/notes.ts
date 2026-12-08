@@ -196,3 +196,12 @@ export function freqToNote(freq: number, a4 = 440): { midi: number; cents: numbe
 
 export const PIANO_LOWEST = 21; // A0
 export const PIANO_HIGHEST = 108; // C8
+
+/** Parse a scientific pitch name like "C4", "F#3", "Bb2", "Ebb5" into a MIDI number. */
+export function parseNote(name: string): number {
+  const m = /^([A-Ga-g])(#{1,2}|b{1,2})?(-?\d)$/.exec(name.trim());
+  if (!m) throw new Error(`Ungültiger Notenname: ${name}`);
+  const letter = m[1].toUpperCase() as Letter;
+  const acc = !m[2] ? 0 : m[2][0] === '#' ? m[2].length : -m[2].length;
+  return spelledToMidi({ letter, acc, octave: Number(m[3]) });
+}

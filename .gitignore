@@ -3,3 +3,6 @@ dist
 dev-dist
 *.log
 .DS_Store
+
+# Testaufnahmen vom eigenen Klavier (nicht ins öffentliche Repository)
+testdata/

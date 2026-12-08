@@ -122,7 +122,7 @@ src/
 |---|---|---|
 | 1 Fundament | Setup, PWA, Theorie-Kern + Tests, FFT + MPM, Audio-Pipeline, Eingabeschicht (Touch, MIDI, Mikro einstimmig), Klaviatur, Notensystem, App-Gerüst, Labor-Seite | erledigt |
 | 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf + Vergleich, Spreizkurve, Referenzton | erledigt |
-| 3 Mehrstimmige Erkennung | Testaufnahmen vom eigenen Klavier, Salienz-Analyse, Prüf-Modus, Evaluierung Basic Pitch | offen |
+| 3 Mehrstimmige Erkennung | ✓ Aufnahmewerkzeug (Labor → Testaufnahmen: 45 beschriftete Aufgaben + eigene, Export als ZIP mit WAV + manifest.json) · offen: Aufnahmen vom eigenen Klavier auswerten, Salienz-Analyse, Prüf-Modus, Evaluierung Basic Pitch | in Arbeit |
 | 4 Notentrainer | Stufen 1–6, alle Aufgaben-Darstellungen, Bewertung, Modi, Spaced Repetition, Statistik | offen |
 | 5 Akkord-Erkenner | Live-Erkennung, Sammelmodus, Funktionsanalyse, Mitschrift | offen |
 | 6 Üben & Komponieren | Metronom, Lexikon, Skizzenbuch, Quintenzirkel, Export | offen |

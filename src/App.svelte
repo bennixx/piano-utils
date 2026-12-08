@@ -1,6 +1,6 @@
 <script lang="ts">
   import { registerSW } from 'virtual:pwa-register';
-  import Lab from './features/lab/Lab.svelte';
+  import LabPage from './features/lab/LabPage.svelte';
   import Settings from './features/settings/Settings.svelte';
   import Placeholder from './features/Placeholder.svelte';
   import Tuner from './features/tuner/Tuner.svelte';
@@ -17,7 +17,7 @@
   ];
 
   function parse(): Route {
-    const r = location.hash.replace(/^#\/?/, '') as Route;
+    const r = location.hash.replace(/^#\/?/, '').split('/')[0] as Route;
     return NAV.some((n) => n.id === r) ? r : 'stimmen';
   }
 
@@ -48,7 +48,7 @@
 
 <main>
   {#if route === 'labor'}
-    <Lab />
+    <LabPage />
   {:else if route === 'einstellungen'}
     <Settings />
   {:else if route === 'stimmen'}

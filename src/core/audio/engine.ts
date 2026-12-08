@@ -7,6 +7,11 @@
 import captureWorkletUrl from './capture.worklet.ts?worker&url';
 import type { FromWorker, PitchMessage, ToWorker } from './messages';
 
+export interface Recording {
+  samples: Float32Array;
+  sampleRate: number;
+}
+
 export type PitchListener = (p: PitchMessage) => void;
 export type MicState = 'off' | 'starting' | 'on' | 'denied' | 'error';
 
@@ -20,6 +25,7 @@ export class AudioEngine {
   private wakeLock: WakeLockSentinel | null = null;
   private pitchListeners = new Set<PitchListener>();
   private stateListeners = new Set<(s: MicState, error?: string) => void>();
+  private pendingRecording: { resolve: (r: Recording) => void; reject: (e: Error) => void } | null = null;
   state: MicState = 'off';
 
   /** Create/resume the AudioContext (also needed for sound output). Call from a user gesture. */
@@ -54,6 +60,10 @@ export class AudioEngine {
       this.worker = new Worker(new URL('./analysis.worker.ts', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e: MessageEvent<FromWorker>) => {
         if (e.data.type === 'pitch') for (const l of this.pitchListeners) l(e.data);
+        else if (e.data.type === 'recording') {
+          this.pendingRecording?.resolve({ samples: e.data.samples, sampleRate: e.data.sampleRate });
+          this.pendingRecording = null;
+        }
       };
       const channel = new MessageChannel();
       this.node.port.postMessage({ type: 'connect', port: channel.port1 }, [channel.port1]);
@@ -70,12 +80,33 @@ export class AudioEngine {
     }
   }
 
+  /**
+   * Record the raw microphone signal (microphone must be on). Resolves after `seconds`
+   * or when stopRecording() is called. Includes `preRoll` seconds from before the call.
+   */
+  record(seconds: number, preRoll = 0.3): Promise<Recording> {
+    if (!this.worker || this.state !== 'on') return Promise.reject(new Error('Mikrofon ist aus.'));
+    if (this.pendingRecording) return Promise.reject(new Error('Es läuft bereits eine Aufnahme.'));
+    return new Promise((resolve, reject) => {
+      this.pendingRecording = { resolve, reject };
+      const msg: ToWorker = { type: 'record-start', preRoll, maxSeconds: seconds };
+      this.worker!.postMessage(msg);
+    });
+  }
+
+  stopRecording(): void {
+    const msg: ToWorker = { type: 'record-stop' };
+    this.worker?.postMessage(msg);
+  }
+
   stopMic(): void {
     this.teardown();
     this.setState('off');
   }
 
   private teardown() {
+    this.pendingRecording?.reject(new Error('Aufnahme abgebrochen: Mikrofon wurde ausgeschaltet.'));
+    this.pendingRecording = null;
     this.stream?.getTracks().forEach((t) => t.stop());
     this.source?.disconnect();
     this.node?.disconnect();

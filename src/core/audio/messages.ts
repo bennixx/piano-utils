@@ -13,7 +13,19 @@ export interface WorkerConfig {
   hop?: number;
 }
 
-export type ToWorker = WorkerInit | WorkerConfig;
+export interface RecordStart {
+  type: 'record-start';
+  /** seconds of audio before the start to include (so the attack isn't lost) */
+  preRoll: number;
+  /** stop automatically after this many seconds */
+  maxSeconds: number;
+}
+
+export interface RecordStop {
+  type: 'record-stop';
+}
+
+export type ToWorker = WorkerInit | WorkerConfig | RecordStart | RecordStop;
 
 export interface PitchMessage {
   type: 'pitch';
@@ -30,4 +42,10 @@ export interface ReadyMessage {
   hop: number;
 }
 
-export type FromWorker = PitchMessage | ReadyMessage;
+export interface RecordingMessage {
+  type: 'recording';
+  samples: Float32Array;
+  sampleRate: number;
+}
+
+export type FromWorker = PitchMessage | ReadyMessage | RecordingMessage;
