@@ -25,7 +25,8 @@ Aufnahmen aus *Labor → Testaufnahmen* (ZIP) in `testdata/` legen – der Ordne
 ausgenommen. Die Werkzeuge nehmen automatisch die neueste ZIP-Datei:
 
 ```sh
-npm run tool tools/eval-mono.ts       # Einzeltöne: Pegel, Stimmgerät, Stimmungs-Check
+npm run tool tools/eval-tuner.ts      # Stimmgerät: Teiltonmessung und Check gegen Referenz
+npm run tool tools/eval-mono.ts       # Einzeltöne: Pegel und einfache Tonhöhenerkennung (MPM)
 npm run tool tools/eval-partials.ts   # Teiltöne, Inharmonizität, Vergleich mit MPM
 npm run tool tools/eval-poly.ts -- --verbose   # mehrstimmige Erkennung je Aufnahme
 npm run tool tools/eval-verify.ts     # Prüf-Modus des Trainers

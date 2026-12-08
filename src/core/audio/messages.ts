@@ -25,14 +25,19 @@ export interface RecordStop {
   type: 'record-stop';
 }
 
-/** turn the polyphonic analysis on or off */
-export interface PolyConfig {
-  type: 'poly';
-  enabled: boolean;
+/** the heavier analyses run only while someone needs them */
+export interface AnalysisConfig {
+  type: 'analysis';
+  /** polyphonic note detection (chords) */
+  poly: boolean;
+  /** tuner measurement from the partials */
+  tune: boolean;
   a4: number;
+  /** key the tuning check waits for (measured whenever it sounds clearly) */
+  target: number | null;
 }
 
-export type ToWorker = WorkerInit | WorkerConfig | RecordStart | RecordStop | PolyConfig;
+export type ToWorker = WorkerInit | WorkerConfig | RecordStart | RecordStop | AnalysisConfig;
 
 export interface PitchMessage {
   type: 'pitch';
@@ -65,4 +70,20 @@ export interface PolyMessage {
   time: number;
 }
 
-export type FromWorker = PitchMessage | ReadyMessage | RecordingMessage | PolyMessage;
+/** tuner reading from the partials of the sounding key (freq = 0: nothing to measure) */
+export interface TuneMessage {
+  type: 'tune';
+  /** measured key, −1 when nothing was measured */
+  midi: number;
+  /** frequency of partial 1 in Hz */
+  freq: number;
+  /** inharmonicity coefficient */
+  B: number;
+  partials: number;
+  /** share of the key in the detector's activation (0–1) */
+  clarity: number;
+  rms: number;
+  time: number;
+}
+
+export type FromWorker = PitchMessage | ReadyMessage | RecordingMessage | PolyMessage | TuneMessage;

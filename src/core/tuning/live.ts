@@ -2,9 +2,18 @@
  * Smoothing for the live tuner display: median over the last frames, a note lock with hysteresis
  * (so the display doesn't flicker between neighbours) and a stability measure.
  */
-import type { PitchMessage } from '../audio/messages';
 import { SIGNAL_RMS } from '../audio/levels';
 import { freqToMidi, midiToFreq } from '../theory/notes';
+
+/** one measurement of the sounding tone (from the partial analysis, or the plain pitch detector) */
+export interface PitchReading {
+  freq: number;
+  /** how trustworthy the reading is (0–1) */
+  clarity: number;
+  rms: number;
+  /** inharmonicity of the string, when the partials were measured */
+  B?: number;
+}
 
 export interface LiveReading {
   midi: number;
@@ -27,14 +36,16 @@ export class LiveTuner {
   private lockedMidi = -1;
   private switchCount = 0;
   private silent = 0;
-  minClarity = 0.88;
+  /** share of the key in the detector's activation (readings from the partial analysis) */
+  minClarity = 0.1;
   minRms = SIGNAL_RMS;
-  window = 7;
+  /** readings arrive about every 43 ms */
+  window = 5;
 
-  push(p: PitchMessage, a4: number): LiveReading | null {
+  push(p: PitchReading, a4: number): LiveReading | null {
     const ok = p.freq > 0 && p.clarity >= this.minClarity && p.rms >= this.minRms;
     if (!ok) {
-      if (++this.silent > 15) this.reset();
+      if (++this.silent > 8) this.reset();
       return null;
     }
     this.silent = 0;

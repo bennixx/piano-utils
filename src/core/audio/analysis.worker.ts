@@ -4,6 +4,7 @@
  */
 import { PitchDetector } from '../dsp/pitch';
 import { PolyDetector } from '../dsp/poly';
+import { TuneAnalyzer } from '../tuning/measure';
 import type { FromWorker, ToWorker } from './messages';
 
 const post = (msg: FromWorker) => (self as unknown as Worker).postMessage(msg);
@@ -16,10 +17,14 @@ let hop = 1024;
 let frameBuf = new Float64Array(0);
 let rate = 48000;
 
-// polyphonic analysis (only while someone needs it)
+// polyphonic analysis and tuner measurement (only while someone needs them)
 let poly: PolyDetector | null = null;
-let polyBuf = new Float64Array(0);
-let polyBlocks = 0;
+let tuner: TuneAnalyzer | null = null;
+let wantPoly = false;
+let wantTune = false;
+let tuneTarget: number | null = null;
+let heavyBuf = new Float64Array(0);
+let heavyBlocks = 0;
 
 // recording
 let rec: Float32Array[] | null = null;
@@ -62,21 +67,46 @@ function analyse() {
   post({ type: 'pitch', freq: r.freq, clarity: r.clarity, rms: r.rms, time: performance.now() });
 }
 
-function analysePoly() {
+function analyseHeavy() {
   if (!poly) return;
-  const n = poly.opts.frameSize;
-  if (polyBuf.length !== n) polyBuf = new Float64Array(n);
+  const n = tuner ? tuner.frameSize : poly.opts.frameSize;
+  if (heavyBuf.length !== n) heavyBuf = new Float64Array(n);
   const len = ring.length;
   let start = writePos - n;
   if (start < 0) start += len;
-  for (let i = 0; i < n; i++) polyBuf[i] = ring[(start + i) % len];
-  const r = poly.detect(polyBuf);
-  let max = 0;
-  for (let i = 0; i < r.activations.length; i++) max = Math.max(max, r.activations[i]);
-  const activations = new Float32Array(r.activations.length);
-  if (max > 0) for (let i = 0; i < activations.length; i++) activations[i] = r.activations[i] / max;
-  const msg: FromWorker = { type: 'poly', notes: r.notes, activations, rms: r.rms, time: performance.now() };
-  (self as unknown as Worker).postMessage(msg, [activations.buffer]);
+  for (let i = 0; i < n; i++) heavyBuf[i] = ring[(start + i) % len];
+  const r = poly.detect(heavyBuf.subarray(n - poly.opts.frameSize));
+  const time = performance.now();
+  if (wantPoly) {
+    let max = 0;
+    for (let i = 0; i < r.activations.length; i++) max = Math.max(max, r.activations[i]);
+    const activations = new Float32Array(r.activations.length);
+    if (max > 0) for (let i = 0; i < activations.length; i++) activations[i] = r.activations[i] / max;
+    const msg: FromWorker = { type: 'poly', notes: r.notes, activations, rms: r.rms, time };
+    (self as unknown as Worker).postMessage(msg, [activations.buffer]);
+  }
+  if (tuner) {
+    const m = tuner.measure(heavyBuf, { activations: r.activations, rms: r.rms, target: tuneTarget });
+    post(
+      m
+        ? { type: 'tune', ...m, time }
+        : { type: 'tune', midi: -1, freq: 0, B: 0, partials: 0, clarity: 0, rms: r.rms, time },
+    );
+  }
+}
+
+function configureHeavy(a4: number) {
+  if (!wantPoly && !wantTune) {
+    poly = null;
+    tuner = null;
+    return;
+  }
+  if (!poly || poly.opts.a4 !== a4) {
+    poly = new PolyDetector(rate, { a4 });
+    tuner = null;
+  }
+  if (wantTune && !tuner) tuner = new TuneAnalyzer(rate, poly);
+  if (!wantTune) tuner = null;
 }
 
 function onBlock(block: Float32Array) {
@@ -94,10 +124,10 @@ function onBlock(block: Float32Array) {
   if (sinceLast >= hop) {
     sinceLast = 0;
     analyse();
-    // the polyphonic analysis is heavier: every second hop (~43 ms)
-    if (poly && ++polyBlocks >= 2) {
-      polyBlocks = 0;
-      analysePoly();
+    // the polyphonic analysis and the tuner measurement are heavier: every second hop (~43 ms)
+    if (poly && ++heavyBlocks >= 2) {
+      heavyBlocks = 0;
+      analyseHeavy();
     }
   }
 }
@@ -124,8 +154,10 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     recMax = Math.round(msg.maxSeconds * rate) + pre.length;
   } else if (msg.type === 'record-stop') {
     finishRecording();
-  } else if (msg.type === 'poly') {
-    if (!msg.enabled) poly = null;
-    else if (!poly || poly.opts.a4 !== msg.a4) poly = new PolyDetector(rate, { a4: msg.a4 });
+  } else if (msg.type === 'analysis') {
+    wantPoly = msg.poly;
+    wantTune = msg.tune;
+    tuneTarget = msg.target;
+    configureHeavy(msg.a4);
   }
 };

@@ -101,9 +101,12 @@ function handle(e: SessionEvent) {
   }
 }
 
-audioEngine.onPitch((p) => {
+audioEngine.onTune((t) => {
   const s = check.session;
-  if (!s || !check.listening || check.evaluating || s.done) return;
-  const e = s.push(p, check.a4);
+  const active = !!s && check.listening && !check.evaluating && !s.done;
+  // the analysis measures the awaited key whenever it sounds clearly
+  audioEngine.setTuneTarget(active ? s!.target : null);
+  if (!active) return;
+  const e = s!.push(t, check.a4);
   if (e) handle(e);
 });

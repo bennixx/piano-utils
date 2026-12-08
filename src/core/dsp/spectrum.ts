@@ -125,7 +125,11 @@ export function fitPartials(
       for (const p of peaks) if (Math.abs(p.freq - want) <= tol && (!best || p.mag > best.mag)) best = p;
       if (best) found.push({ n, freq: best.freq, mag: best.mag });
     }
-    if (found.length < 2) return found.length === 1 ? { f0: found[0].freq / found[0].n, B, partials: found } : null;
+    if (found.length < 2) {
+      if (!found.length) return null;
+      const { n, freq } = found[0];
+      return { f0: freq / (n * Math.sqrt(1 + B * n * n)), B, partials: found };
+    }
     // weighted least squares: (f_n / n)² = f0² + f0²·B·n²
     let sw = 0;
     let sx = 0;

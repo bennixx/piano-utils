@@ -2,7 +2,12 @@
   import LiveTuner from './LiveTuner.svelte';
   import TuningCheck from './TuningCheck.svelte';
   import History from './History.svelte';
+  import { audioEngine } from '../../core/audio/engine';
+  import { settings } from '../../lib/settings.svelte';
   import { ui } from '../../lib/tuning.svelte';
+
+  // measure from the partials while the tuner is open (returns the release as cleanup)
+  $effect(() => audioEngine.useTune(settings.a4));
 
   const TABS = [
     { id: 'live', label: 'Live' },

@@ -2,9 +2,11 @@
  * Stimmungs-Check: guides through a list of keys and measures each one.
  *
  * Per key: wait for a clear tone near the expected pitch, skip the attack (its pitch is a little
- * sharp), collect readings until they agree, store the median deviation from equal temperament.
+ * sharp, and the analysis window still contains it), collect readings until they agree, store the
+ * median deviation from equal temperament. Readings come from the partial analysis (measure.ts),
+ * about every 43 ms.
  */
-import type { PitchMessage } from '../audio/messages';
+import type { PitchReading } from './live';
 import { SIGNAL_RMS } from '../audio/levels';
 import { freqToMidi, PIANO_HIGHEST, PIANO_LOWEST, isBlackKey } from '../theory/notes';
 import { median } from './live';
@@ -16,6 +18,8 @@ export interface KeyMeasurement {
   /** spread of the readings in cents */
   spread: number;
   samples: number;
+  /** inharmonicity coefficient of the string, when measured */
+  B?: number;
 }
 
 export type SequenceId = 'all' | 'white' | 'quick';
@@ -33,13 +37,21 @@ function range(a: number, b: number): number[] {
   return Array.from({ length: b - a + 1 }, (_, i) => a + i);
 }
 
+/**
+ * Readings to skip after the attack and readings needed for a result, by register. The bass is
+ * analysed with a long window (≈ 0.34 s) that needs a while to leave the attack behind, but its
+ * tone lasts long; treble tones fade within half a second.
+ */
+export function framesFor(midi: number): { settle: number; need: number } {
+  if (midi < 51) return { settle: 10, need: 10 };
+  if (midi >= 84) return { settle: 2, need: 5 };
+  return { settle: 4, need: 8 };
+}
+
 export interface SessionOptions {
+  /** share of the key in the detector's activation (partial analysis) */
   minClarity: number;
   minRms: number;
-  /** readings skipped at the start of a tone */
-  settleFrames: number;
-  /** readings needed for a result */
-  needFrames: number;
   /** give up waiting for agreement after this many readings and take the median */
   maxFrames: number;
   /** readings agree when their spread is below this (cents) */
@@ -56,9 +68,10 @@ export class CheckSession {
   readonly results = new Map<number, KeyMeasurement>();
   /** key being measured, null when every key is done */
   target: number | null;
-  opts: SessionOptions = { minClarity: 0.9, minRms: SIGNAL_RMS, settleFrames: 5, needFrames: 12, maxFrames: 60, tolerance: 3 };
+  opts: SessionOptions = { minClarity: 0.1, minRms: SIGNAL_RMS, maxFrames: 60, tolerance: 3 };
 
   private samples: number[] = [];
+  private bs: number[] = [];
   private settle = 0;
   private gap = 0;
   private wrong = 0;
@@ -96,7 +109,7 @@ export class CheckSession {
     if (before.length) this.focus(before[before.length - 1]);
   }
 
-  push(p: PitchMessage, a4: number): SessionEvent | null {
+  push(p: PitchReading, a4: number): SessionEvent | null {
     const target = this.target;
     if (target === null) return null;
     const ok = p.freq > 0 && p.clarity >= this.opts.minClarity && p.rms >= this.opts.minRms;
@@ -112,6 +125,7 @@ export class CheckSession {
 
     if (Math.abs(d) > 0.6) {
       this.samples = [];
+      this.bs = [];
       this.settle = 0;
       const heard = Math.round(target + d);
       // the previous key may still be ringing; don't complain about that one
@@ -119,13 +133,11 @@ export class CheckSession {
       return null;
     }
     this.wrong = 0;
-    // treble tones fade within a fraction of a second: settle and measure faster there
-    const treble = target >= 84;
-    const settleFrames = treble ? Math.min(3, this.opts.settleFrames) : this.opts.settleFrames;
-    const needFrames = treble ? Math.min(8, this.opts.needFrames) : this.opts.needFrames;
+    const { settle: settleFrames, need: needFrames } = framesFor(target);
     if (++this.settle <= settleFrames) return { type: 'progress', fraction: 0 };
 
     this.samples.push(d * 100);
+    if (p.B !== undefined) this.bs.push(p.B);
     const { maxFrames, tolerance } = this.opts;
     if (this.samples.length < needFrames) return { type: 'progress', fraction: this.samples.length / needFrames };
 
@@ -135,6 +147,7 @@ export class CheckSession {
     if (spread > tolerance && this.samples.length < maxFrames) return { type: 'progress', fraction: 0.95 };
 
     const measurement: KeyMeasurement = { midi: target, cents: med, spread, samples: recent.length };
+    if (this.bs.length) measurement.B = Number(median(this.bs.slice(-needFrames)).toPrecision(3));
     this.results.set(target, measurement);
     this.lastMeasured = target;
     this.target = this.nextOpen(target);
@@ -144,6 +157,7 @@ export class CheckSession {
 
   private resetTone() {
     this.samples = [];
+    this.bs = [];
     this.settle = 0;
     this.gap = 0;
     this.wrong = 0;

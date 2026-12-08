@@ -81,7 +81,7 @@ erwarteten Töne klingen (und keine falschen). Das ist deutlich robuster als fre
 | Musiktheorie | eigener Kern (`src/core/theory`): Schreibweisen, deutsche/internationale Namen, Akkordbenennung |
 | Notensatz | VexFlow |
 | Klangausgabe | Web Audio (+ Klavier-Samples, später) |
-| Tonhöhe einstimmig | McLeod Pitch Method (NSDF via FFT) im Analyse-Worker |
+| Tonhöhe einstimmig | McLeod Pitch Method (NSDF via FFT) im Analyse-Worker; das Stimmgerät misst genauer über die Teiltöne: Taste per Tasten-Vorlagen erkennen, dann f0 und Inharmonizität B aus bis zu 40 Teiltönen fitten, angezeigt wird Teilton 1 |
 | Tonhöhe mehrstimmig | Tasten-Vorlagen (Teiltöne mit Spreizung und Inharmonizität, Lautstärkeprofil gemessen am eigenen Klavier) + nichtnegative kleinste Quadrate (NNLS) im Analyse-Worker; Prüf-Modus für den Trainer; Basic Pitch (TF.js) als mögliche spätere Alternative |
 | Speicher | localStorage (Einstellungen, Stimmungs-Checks – nur wenige kB), IndexedDB/Dexie sobald Datenmengen wachsen (Trainer-Statistik, Skizzen) |
 | Tests | Vitest (Theorie-Kern, DSP), später Playwright |
@@ -121,8 +121,8 @@ src/
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 Fundament | Setup, PWA, Theorie-Kern + Tests, FFT + MPM, Audio-Pipeline, Eingabeschicht (Touch, MIDI, Mikro einstimmig), Klaviatur, Notensystem, App-Gerüst, Labor-Seite | erledigt |
-| 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf + Vergleich, Spreizkurve, Referenzton | erledigt |
-| 3 Mehrstimmige Erkennung | ✓ Aufnahmewerkzeug (Labor → Testaufnahmen, Export als ZIP) · ✓ Auswertung der Aufnahmen vom eigenen Klavier (`tools/`) · ✓ Pegel-Schwellen und Pegelbewertung an rohes Handy-Mikrofon angepasst · ✓ Erkennung mehrerer Töne (Vorlagen + NNLS): Tonklassen bei 36 von 43 Aufnahmen exakt · ✓ Prüf-Modus: Tonklassen 93 % richtig angenommen / 98 % falsch abgelehnt, exakte Tasten 80 % / 95 % · ✓ Labor: Live-Test „Mehrere Töne“ · offen: Stimmgerät mit Teiltonmessung, Basic Pitch als Vergleich | weitgehend erledigt |
+| 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf + Vergleich, Spreizkurve, Referenzton · Messung über Teiltöne (an eigenen Aufnahmen: im Mittel 0,65 ct von der Referenz statt 4,3 ct, A0 messbar) | erledigt |
+| 3 Mehrstimmige Erkennung | ✓ Aufnahmewerkzeug (Labor → Testaufnahmen, Export als ZIP) · ✓ Auswertung der Aufnahmen vom eigenen Klavier (`tools/`) · ✓ Pegel-Schwellen und Pegelbewertung an rohes Handy-Mikrofon angepasst · ✓ Erkennung mehrerer Töne (Vorlagen + NNLS): Tonklassen bei 36 von 43 Aufnahmen exakt · ✓ Prüf-Modus: Tonklassen 93 % richtig angenommen / 98 % falsch abgelehnt, exakte Tasten 80 % / 95 % · ✓ Labor: Live-Test „Mehrere Töne“ · offen: Basic Pitch als Vergleich | weitgehend erledigt |
 | 4 Notentrainer | Stufen 1–6, alle Aufgaben-Darstellungen, Bewertung, Modi, Spaced Repetition, Statistik | offen |
 | 5 Akkord-Erkenner | Live-Erkennung, Sammelmodus, Funktionsanalyse, Mitschrift | offen |
 | 6 Üben & Komponieren | Metronom, Lexikon, Skizzenbuch, Quintenzirkel, Export | offen |
@@ -136,7 +136,7 @@ Nutzen bringt. Phase 3 ist das größte technische Risiko und wird früh mit ech
 |---|---|
 | Mehrstimmige Mikrofon-Erkennung ungenau | Prüfen statt frei erkennen (Trainer), Sammelmodus, Konfidenz anzeigen, frühe Messung mit echten Aufnahmen |
 | Schwacher Grundton im Bass | Periodizitäts-Messung (MPM) braucht keinen starken Grundton; Oktavfehler werden im Check toleriert |
-| Inharmonizität verschiebt die Messung | Gemessen (Dez. 2026, eigenes Klavier): MPM liest in der Mitte 3–4 ct, im Bass 13–16 ct (E1, C2) über dem Grundton, A0 gar nicht. Die Teiltonanalyse (Fit von f0 und B über bis zu 40 Teiltöne) trifft dagegen die typische Spreizkurve auf ±3 ct. Nächster Schritt: Stimmungs-Check misst über Teiltöne statt MPM |
+| Inharmonizität verschiebt die Messung | Gemessen (Dez. 2026, eigenes Klavier): MPM liest in der Mitte 3–4 ct, im Bass 13–16 ct (E1, C2) über dem Grundton, A0 gar nicht. Die Teiltonanalyse (Fit von f0 und B über bis zu 40 Teiltöne) trifft dagegen die typische Spreizkurve auf ±3 ct. **Gelöst:** Live-Stimmgerät und Check messen über die Teiltöne; der Check speichert B je Taste (Grundlage für eine später aus dem eigenen Klavier berechnete Spreizkurve) |
 | Gespreizte Stimmung wirkt „verstimmt“ | wählbare Referenzkurve |
 | Raumgeräusche | Pegel-Schwelle, Mindest-Stabilität, Pegelanzeige |
 | Leises Mikrofonsignal | Android liefert ohne automatische Verstärkung nur etwa −30…−40 dBFS bei kräftigem Spiel, aber mit ~50 dB Abstand zum Rauschen. Schwellen liegen deshalb bei −70 dBFS (Ton messbar) und −60 dBFS (neuer Ton); die Klarheit trennt Ton von Rauschen |

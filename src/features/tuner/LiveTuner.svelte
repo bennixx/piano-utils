@@ -9,20 +9,22 @@
   import { input } from '../../lib/input.svelte';
   import { settings } from '../../lib/settings.svelte';
 
-  const HISTORY = 150; // ~3 s
+  const HISTORY = 80; // ~3.5 s (a reading every ~43 ms)
 
   const tuner = new LiveTuner();
   let reading = $state<LiveReading | null>(null);
+  let partials = $state(0);
   let fresh = $state(false);
   let history = $state<number[]>([]);
   let staleTimer: ReturnType<typeof setTimeout> | undefined;
 
   $effect(() => {
-    const off = audioEngine.onPitch((p) => {
-      const r = tuner.push(p, settings.a4);
+    const off = audioEngine.onTune((t) => {
+      const r = tuner.push(t, settings.a4);
       let next = NaN;
       if (r) {
         reading = r;
+        partials = t.partials;
         fresh = true;
         next = r.cents - stretchCents(r.midi, settings.stretch);
         clearTimeout(staleTimer);
@@ -84,6 +86,7 @@
   <div class="details muted">
     {#if reading && target}
       <span>gemessen {reading.freq.toFixed(2)} Hz</span>
+      <span title="Gemessen wird über die Teiltöne der Saite, nicht über die Periodizität">{partials} Teiltöne</span>
       <span>Ziel {target.toFixed(2)} Hz</span>
       <span class:good={steady}>{steady ? 'Ton stabil' : 'Ton unruhig'}</span>
     {/if}

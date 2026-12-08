@@ -5,7 +5,7 @@
  * Must be started from a user gesture (tap), otherwise browsers keep the AudioContext suspended.
  */
 import captureWorkletUrl from './capture.worklet.ts?worker&url';
-import type { FromWorker, PitchMessage, PolyMessage, ToWorker } from './messages';
+import type { FromWorker, PitchMessage, PolyMessage, ToWorker, TuneMessage } from './messages';
 
 export interface Recording {
   samples: Float32Array;
@@ -14,6 +14,7 @@ export interface Recording {
 
 export type PitchListener = (p: PitchMessage) => void;
 export type PolyListener = (p: PolyMessage) => void;
+export type TuneListener = (t: TuneMessage) => void;
 export type MicState = 'off' | 'starting' | 'on' | 'denied' | 'error';
 
 export class AudioEngine {
@@ -26,8 +27,11 @@ export class AudioEngine {
   private wakeLock: WakeLockSentinel | null = null;
   private pitchListeners = new Set<PitchListener>();
   private polyListeners = new Set<PolyListener>();
+  private tuneListeners = new Set<TuneListener>();
   private polyUsers = 0;
-  private polyA4 = 440;
+  private tuneUsers = 0;
+  private analysisA4 = 440;
+  private tuneTarget: number | null = null;
   private stateListeners = new Set<(s: MicState, error?: string) => void>();
   private pendingRecording: { resolve: (r: Recording) => void; reject: (e: Error) => void } | null = null;
   state: MicState = 'off';
@@ -65,6 +69,7 @@ export class AudioEngine {
       this.worker.onmessage = (e: MessageEvent<FromWorker>) => {
         if (e.data.type === 'pitch') for (const l of this.pitchListeners) l(e.data);
         else if (e.data.type === 'poly') for (const l of this.polyListeners) l(e.data);
+        else if (e.data.type === 'tune') for (const l of this.tuneListeners) l(e.data);
         else if (e.data.type === 'recording') {
           this.pendingRecording?.resolve({ samples: e.data.samples, sampleRate: e.data.sampleRate });
           this.pendingRecording = null;
@@ -74,7 +79,7 @@ export class AudioEngine {
       this.node.port.postMessage({ type: 'connect', port: channel.port1 }, [channel.port1]);
       const init: ToWorker = { type: 'init', sampleRate: ctx.sampleRate, port: channel.port2 };
       this.worker.postMessage(init, [channel.port2]);
-      this.sendPoly();
+      this.sendAnalysis();
 
       await this.requestWakeLock();
       this.setState('on');
@@ -146,20 +151,50 @@ export class AudioEngine {
    */
   usePoly(a4: number): () => void {
     this.polyUsers++;
-    this.polyA4 = a4;
-    this.sendPoly();
+    this.analysisA4 = a4;
+    this.sendAnalysis();
+    return this.releaser(() => this.polyUsers--);
+  }
+
+  /** Run the tuner measurement (partials) while at least one caller needs it. */
+  useTune(a4: number): () => void {
+    this.tuneUsers++;
+    this.analysisA4 = a4;
+    this.sendAnalysis();
+    return this.releaser(() => this.tuneUsers--);
+  }
+
+  /** Key the tuning check is waiting for (null: measure whatever sounds). */
+  setTuneTarget(midi: number | null) {
+    if (midi === this.tuneTarget) return;
+    this.tuneTarget = midi;
+    this.sendAnalysis();
+  }
+
+  private releaser(fn: () => void): () => void {
     let released = false;
     return () => {
       if (released) return;
       released = true;
-      this.polyUsers--;
-      this.sendPoly();
+      fn();
+      this.sendAnalysis();
     };
   }
 
-  private sendPoly() {
-    const msg: ToWorker = { type: 'poly', enabled: this.polyUsers > 0, a4: this.polyA4 };
+  private sendAnalysis() {
+    const msg: ToWorker = {
+      type: 'analysis',
+      poly: this.polyUsers > 0,
+      tune: this.tuneUsers > 0,
+      a4: this.analysisA4,
+      target: this.tuneTarget,
+    };
     this.worker?.postMessage(msg);
+  }
+
+  onTune(l: TuneListener): () => void {
+    this.tuneListeners.add(l);
+    return () => this.tuneListeners.delete(l);
   }
 
   onPoly(l: PolyListener): () => void {
