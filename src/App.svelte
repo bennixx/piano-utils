@@ -3,6 +3,8 @@
   import Lab from './features/lab/Lab.svelte';
   import Settings from './features/settings/Settings.svelte';
   import Placeholder from './features/Placeholder.svelte';
+  import Tuner from './features/tuner/Tuner.svelte';
+  import './lib/input.svelte';
 
   type Route = 'stimmen' | 'trainer' | 'akkorde' | 'labor' | 'einstellungen';
 
@@ -16,7 +18,7 @@
 
   function parse(): Route {
     const r = location.hash.replace(/^#\/?/, '') as Route;
-    return NAV.some((n) => n.id === r) ? r : 'labor';
+    return NAV.some((n) => n.id === r) ? r : 'stimmen';
   }
 
   let route = $state<Route>(parse());
@@ -50,16 +52,7 @@
   {:else if route === 'einstellungen'}
     <Settings />
   {:else if route === 'stimmen'}
-    <Placeholder
-      title="Stimmgerät & Stimmungs-Check"
-      phase={2}
-      items={[
-        'Live-Anzeige: Note, Abweichung in Cent, Frequenz',
-        'Stimmungs-Check: alle Tasten anspielen → farbige Stimmungskarte',
-        'Kennzahlen und Verlauf über mehrere Messungen',
-        'Bezug: gleichstufig oder typische Spreizkurve',
-      ]}
-    />
+    <Tuner />
   {:else if route === 'trainer'}
     <Placeholder
       title="Notentrainer"

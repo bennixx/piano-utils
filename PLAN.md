@@ -83,7 +83,7 @@ erwarteten Töne klingen (und keine falschen). Das ist deutlich robuster als fre
 | Klangausgabe | Web Audio (+ Klavier-Samples, später) |
 | Tonhöhe einstimmig | McLeod Pitch Method (NSDF via FFT) im Analyse-Worker |
 | Tonhöhe mehrstimmig | Spektrum/Harmonie-Salienz (Prüfen im Trainer), Evaluierung Basic Pitch (TF.js) für freie Erkennung |
-| Speicher | localStorage (Einstellungen), IndexedDB/Dexie (Statistiken, Messungen, Skizzen) |
+| Speicher | localStorage (Einstellungen, Stimmungs-Checks – nur wenige kB), IndexedDB/Dexie sobald Datenmengen wachsen (Trainer-Statistik, Skizzen) |
 | Tests | Vitest (Theorie-Kern, DSP), später Playwright |
 | Hosting | statisch über HTTPS (GitHub Pages / Cloudflare Pages); keine Daten verlassen das Gerät |
 
@@ -121,7 +121,7 @@ src/
 | Phase | Inhalt | Status |
 |---|---|---|
 | 1 Fundament | Setup, PWA, Theorie-Kern + Tests, FFT + MPM, Audio-Pipeline, Eingabeschicht (Touch, MIDI, Mikro einstimmig), Klaviatur, Notensystem, App-Gerüst, Labor-Seite | erledigt |
-| 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf, Spreizkurve, Referenzton | offen |
+| 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf + Vergleich, Spreizkurve, Referenzton | erledigt |
 | 3 Mehrstimmige Erkennung | Testaufnahmen vom eigenen Klavier, Salienz-Analyse, Prüf-Modus, Evaluierung Basic Pitch | offen |
 | 4 Notentrainer | Stufen 1–6, alle Aufgaben-Darstellungen, Bewertung, Modi, Spaced Repetition, Statistik | offen |
 | 5 Akkord-Erkenner | Live-Erkennung, Sammelmodus, Funktionsanalyse, Mitschrift | offen |
@@ -135,7 +135,8 @@ Nutzen bringt. Phase 3 ist das größte technische Risiko und wird früh mit ech
 | Risiko | Gegenmaßnahme |
 |---|---|
 | Mehrstimmige Mikrofon-Erkennung ungenau | Prüfen statt frei erkennen (Trainer), Sammelmodus, Konfidenz anzeigen, frühe Messung mit echten Aufnahmen |
-| Schwacher Grundton im Bass | Auswertung über Obertöne, längere Analysefenster im Bass |
+| Schwacher Grundton im Bass | Periodizitäts-Messung (MPM) braucht keinen starken Grundton; Oktavfehler werden im Check toleriert |
+| Inharmonizität verschiebt die Messung | MPM misst die Periodizität des ganzen Klangs; bei realen Saiten liegt sie je nach Taste einige Cent über dem Grundton. Für die Kennzahl „Unreinheit in sich“ (Streuung) fast egal, für absolute Werte relevant. Später: Messung einzelner Teiltöne + gemessene Inharmonizität statt typischer Spreizkurve |
 | Gespreizte Stimmung wirkt „verstimmt“ | wählbare Referenzkurve |
 | Raumgeräusche | Pegel-Schwelle, Mindest-Stabilität, Pegelanzeige |
 | Android-Audio-Latenz | für Anzeige/Trainer unkritisch (< 100 ms) |

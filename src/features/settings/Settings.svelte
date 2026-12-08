@@ -3,6 +3,7 @@
   import { input, midiSupported, toggleMidi } from '../../lib/input.svelte';
   import { audioEngine } from '../../core/audio/engine';
   import { midiToFreq } from '../../core/theory/notes';
+  import { STRETCH_LABELS } from '../../core/tuning/reference';
 
   function setA4(v: number) {
     if (Number.isFinite(v)) settings.a4 = Math.min(466, Math.max(415, Math.round(v * 10) / 10));
@@ -32,6 +33,16 @@
         <button class:sel={settings.a4 === f} onclick={() => (settings.a4 = f)}>{f}</button>
       {/each}
     </div>
+  </section>
+
+  <section class="card">
+    <h2>Stimmgerät: Bezug</h2>
+    <div class="col">
+      {#each Object.entries(STRETCH_LABELS) as [id, label] (id)}
+        <label><input type="radio" name="stretch" value={id} bind:group={settings.stretch} /> {label}</label>
+      {/each}
+    </div>
+    <p class="muted small-l">Klaviere werden gespreizt gestimmt (Bass tiefer, Diskant höher). Der Bezug legt fest, wogegen gemessen wird.</p>
   </section>
 
   <section class="card">
@@ -77,6 +88,20 @@
   }
   input[type='number'] {
     width: 5.5rem;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .col label {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .small-l {
+    font-size: 0.82rem;
+    margin: 0.6rem 0 0;
   }
   .presets {
     margin-top: 0.5rem;
