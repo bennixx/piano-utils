@@ -158,7 +158,7 @@
     min-height: 1.2rem;
   }
   .good {
-    color: #7fd18b;
+    color: var(--ok-text);
   }
   .spark {
     width: 100%;

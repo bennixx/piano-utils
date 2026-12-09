@@ -186,7 +186,7 @@
   .link {
     background: none;
     border: none;
-    color: var(--accent);
+    color: var(--accent-text);
     padding: 0.4rem 0;
     min-height: 0;
   }

@@ -258,7 +258,7 @@
   }
   .role {
     font-size: 0.8rem;
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .alts {
     display: flex;
@@ -284,8 +284,8 @@
   }
   .primary {
     background: var(--accent);
-    color: #1a1a1a;
-    border-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-text);
     font-weight: 600;
   }
   .kbd {
@@ -315,6 +315,6 @@
     margin-top: 0.6rem;
   }
   .err {
-    color: #f08a7e;
+    color: var(--bad-text);
   }
 </style>

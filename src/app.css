@@ -7,11 +7,41 @@
   --muted: #9a9ca6;
   --accent: #e8a33d;
   --accent-dark: #b8761a;
-  color-scheme: dark;
+  /* accent as text, and status colours for text on the surfaces */
+  --accent-text: var(--accent);
+  --on-accent: #1a1a1a;
+  --ok-text: #7fd18b;
+  --bad-text: #f08a7e;
+  --warn-text: #f0b36e;
+  --amber-text: #e8c33d;
+  --orange-text: #e8a33d;
+  --info: #8fb8ff;
+  color-scheme: light dark;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* light colours when the system is set to light */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f3f1ec;
+    --surface: #ffffff;
+    --surface-2: #ebe8e1;
+    --border: #d8d4ca;
+    --text: #1c1e23;
+    --muted: #666973;
+    --accent: #e39a2c;
+    --accent-dark: #b8761a;
+    --accent-text: #9a5c08;
+    --ok-text: #1e7a32;
+    --bad-text: #b83426;
+    --warn-text: #9c5a0a;
+    --amber-text: #826600;
+    --orange-text: #a85f05;
+    --info: #3a6fd4;
+  }
 }
 
 html,
@@ -80,6 +110,12 @@ button:disabled {
 
 button:not(:disabled):active {
   filter: brightness(1.2);
+}
+
+@media (prefers-color-scheme: light) {
+  button:not(:disabled):active {
+    filter: brightness(0.93);
+  }
 }
 
 select,

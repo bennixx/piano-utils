@@ -114,7 +114,7 @@ Pedal zwischen den Akkorden zu heben.
 | Bereich | Wahl |
 |---|---|
 | Sprache / Build | TypeScript, Vite |
-| UI | Svelte 5 (Runes) |
+| UI | Svelte 5 (Runes); helles und dunkles Farbschema nach Systemeinstellung (CSS-Variablen); Klaviatur mit Mindest-Tastenbreite, auf schmalen Displays seitlich scrollbar mit Übersichtsleiste |
 | PWA | vite-plugin-pwa (Workbox), offline, installierbar |
 | Musiktheorie | eigener Kern (`src/core/theory`): Schreibweisen, deutsche/internationale Namen, Akkordbenennung |
 | Notensatz | VexFlow |

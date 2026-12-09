@@ -49,7 +49,7 @@
   }
   button.on {
     background: var(--accent);
-    color: #1a1a1a;
+    color: var(--on-accent);
   }
   .meter {
     flex: 1;
@@ -64,7 +64,7 @@
     transition: width 60ms linear;
   }
   .err {
-    color: #f08a7e;
+    color: var(--bad-text);
     font-size: 0.85rem;
     margin: 0.5rem 0 0;
   }

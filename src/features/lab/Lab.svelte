@@ -158,11 +158,11 @@
   .cents {
     font-size: 1.25rem;
     font-variant-numeric: tabular-nums;
-    color: #7fd18b;
+    color: var(--ok-text);
   }
   .cents.flat,
   .cents.sharp {
-    color: #f0b36e;
+    color: var(--warn-text);
   }
   .chord {
     font-size: 2.6rem;
@@ -188,7 +188,7 @@
     font-size: 0.9rem;
   }
   .chip b {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
   .chip.alt {

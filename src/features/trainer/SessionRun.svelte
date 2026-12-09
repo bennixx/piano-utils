@@ -226,7 +226,7 @@
   }
   .solve > div {
     height: 100%;
-    background: #8fb8ff;
+    background: var(--info);
   }
   .spacer {
     flex: 1;
@@ -238,10 +238,10 @@
     font-size: 0.95rem;
   }
   .score .ok {
-    color: #7fd18b;
+    color: var(--ok-text);
   }
   .score .bad {
-    color: #f08a7e;
+    color: var(--bad-text);
   }
   .feedback {
     min-height: 2.6rem;
@@ -275,8 +275,8 @@
   }
   button.primary:not(:disabled) {
     background: var(--accent);
-    color: #1a1a1a;
-    border-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-text);
   }
   .below {
     margin-top: 0.4rem;
@@ -302,9 +302,9 @@
   }
   button.on {
     background: var(--accent);
-    color: #1a1a1a;
+    color: var(--on-accent);
   }
   .err {
-    color: #f08a7e;
+    color: var(--bad-text);
   }
 </style>

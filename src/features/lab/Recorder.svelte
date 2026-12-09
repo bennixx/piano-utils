@@ -285,13 +285,13 @@
   }
   .primary {
     background: var(--accent);
-    color: #1a1a1a;
-    border-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-text);
     font-weight: 600;
   }
   .accent {
-    border-color: var(--accent);
-    color: var(--accent);
+    border-color: var(--accent-text);
+    color: var(--accent-text);
   }
   .bar {
     height: 8px;
@@ -304,26 +304,26 @@
     background: #e0573f;
   }
   .recdot {
-    color: #f08a7e;
+    color: var(--bad-text);
     font-weight: 600;
   }
   .verdict {
     margin: 0;
     text-align: center;
-    color: #f0b36e;
+    color: var(--warn-text);
   }
   .verdict.ok {
-    color: #7fd18b;
+    color: var(--ok-text);
   }
   .badge {
     font-size: 0.8rem;
-    color: #7fd18b;
+    color: var(--ok-text);
   }
   .badge:not(.ok) {
-    color: #f0b36e;
+    color: var(--warn-text);
   }
   .err {
-    color: #f08a7e;
+    color: var(--bad-text);
     margin: 0;
   }
   .grid {
@@ -354,7 +354,7 @@
   }
   .cell.done .n::after {
     content: ' ✓';
-    color: #7fd18b;
+    color: var(--ok-text);
   }
   .cell.warn {
     border-color: #b8761a;
@@ -379,7 +379,7 @@
     align-items: center;
   }
   .danger {
-    color: #f08a7e;
+    color: var(--bad-text);
   }
   code {
     background: var(--surface-2);

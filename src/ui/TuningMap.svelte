@@ -131,7 +131,7 @@
     fill: rgba(143, 184, 255, 0.18);
   }
   .selected {
-    fill: rgba(236, 235, 230, 0.12);
+    fill: color-mix(in srgb, var(--text) 12%, transparent);
   }
   .kb.white {
     fill: #f4f1ea;

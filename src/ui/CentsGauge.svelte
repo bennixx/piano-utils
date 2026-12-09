@@ -89,7 +89,7 @@
   .needle.unsteady {
     opacity: 0.45;
   }
-  .ok .needle line { stroke: #7fd18b; }
+  .ok .needle line { stroke: var(--ok-text); }
   .hub {
     fill: var(--text);
   }

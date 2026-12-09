@@ -264,7 +264,7 @@
   }
   .grid button.sel {
     background: color-mix(in srgb, var(--accent) 25%, var(--surface-2));
-    border-color: var(--accent);
+    border-color: var(--accent-text);
     color: var(--text);
   }
   .seg {
@@ -300,7 +300,7 @@
   }
   .chip.sel {
     background: color-mix(in srgb, var(--accent) 30%, var(--surface-2));
-    border-color: var(--accent);
+    border-color: var(--accent-text);
     color: var(--text);
   }
   .check {
@@ -322,10 +322,10 @@
     font-size: 1.05rem;
     font-weight: 600;
     background: var(--accent);
-    color: #1a1a1a;
-    border-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-text);
   }
   .warn {
-    color: #f0b36e;
+    color: var(--warn-text);
   }
 </style>

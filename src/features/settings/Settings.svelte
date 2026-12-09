@@ -84,7 +84,7 @@
   }
   .sel {
     background: var(--accent);
-    color: #1a1a1a;
+    color: var(--on-accent);
   }
   input[type='number'] {
     width: 5.5rem;
@@ -107,7 +107,7 @@
     margin-top: 0.5rem;
   }
   .err {
-    color: #f08a7e;
+    color: var(--bad-text);
   }
   .small {
     font-size: 0.8rem;

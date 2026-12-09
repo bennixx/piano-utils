@@ -113,7 +113,7 @@
     font-size: 0.72rem;
   }
   nav a.current {
-    color: var(--accent);
+    color: var(--accent-text);
   }
   .update {
     margin: 0 1rem;

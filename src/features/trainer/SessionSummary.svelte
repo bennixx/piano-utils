@@ -92,10 +92,10 @@
     font-variant-numeric: tabular-nums;
   }
   .ok {
-    color: #7fd18b;
+    color: var(--ok-text);
   }
   .bad {
-    color: #f08a7e;
+    color: var(--bad-text);
   }
   h3 {
     font-size: 0.85rem;
@@ -121,8 +121,8 @@
   }
   .primary {
     background: var(--accent);
-    color: #1a1a1a;
-    border-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-text);
     font-weight: 600;
   }
 </style>

@@ -184,8 +184,8 @@
   }
   .primary {
     background: var(--accent);
-    color: #1a1a1a;
-    border-color: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent-text);
     font-weight: 600;
   }
   .spacer {
@@ -212,7 +212,7 @@
   }
   .bar div {
     height: 100%;
-    background: #7fd18b;
+    background: var(--ok-text);
     transition: width 80ms linear;
   }
   .status {
@@ -220,7 +220,7 @@
     margin-bottom: 0.6rem;
   }
   .warn {
-    color: #f0b36e;
+    color: var(--warn-text);
   }
   .last {
     margin: 0.7rem 0 0;

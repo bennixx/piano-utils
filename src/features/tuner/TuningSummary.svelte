@@ -70,10 +70,10 @@
     font-size: 1.6rem;
     font-weight: 700;
   }
-  .g0, .g1 { color: #7fd18b; }
-  .g2 { color: #e8c33d; }
-  .g3 { color: #e8a33d; }
-  .g4 { color: #f08a7e; }
+  .g0, .g1 { color: var(--ok-text); }
+  .g2 { color: var(--amber-text); }
+  .g3 { color: var(--orange-text); }
+  .g4 { color: var(--bad-text); }
   .facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
@@ -121,7 +121,7 @@
     font-size: 0.9rem;
   }
   .chip b {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 600;
   }
 </style>
