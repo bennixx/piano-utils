@@ -10,9 +10,25 @@ export function toneName(t: TaskTone, octave: boolean, naming: NamingSystem): st
   return octave ? pitchName(t.note, naming) : noteName(t.note, naming);
 }
 
-/** e.g. "E4 – G4 – C5" (with octaves only when the exact keys count) */
-export function namesText(task: Task, mode: CheckMode, naming: NamingSystem): string {
-  return task.tones.map((t) => toneName(t, mode === 'exact', naming)).join(' – ');
+/** e.g. "E4 – G4 – C5" (with octaves only when the exact keys count); tones that may be left out in brackets */
+export function namesText(task: Task, mode: CheckMode, naming: NamingSystem, optionalMayMiss = false): string {
+  return task.tones
+    .map((t) => {
+      const n = toneName(t, mode === 'exact', naming);
+      return optionalMayMiss && t.optional ? `(${n})` : n;
+    })
+    .join(' – ');
+}
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+const DEGREE_SUFFIX: Record<string, string> = { dim: '°', aug: '+', '7': '7', maj7: 'maj7', m7: '7', m7b5: 'ø7', dim7: '°7', mmaj7: '(maj7)', 'maj7#5': 'maj7♯5', aug7: '7♯5' };
+
+/** Scale degree of a chord from a key, e.g. "ii7 in C-Dur", "V7 in G-Dur". */
+export function degreeText(task: Task, naming: NamingSystem): string | null {
+  if (task.degree === undefined || !task.key || !task.type) return null;
+  const minorThird = task.type.tones.includes('b3');
+  const numeral = minorThird ? ROMAN[task.degree].toLowerCase() : ROMAN[task.degree];
+  return `${numeral}${DEGREE_SUFFIX[task.type.id] ?? ''} in ${noteName(task.key.tonic, naming)}-Dur`;
 }
 
 export function promptText(task: Task): string {
@@ -28,10 +44,19 @@ function intervalName(task: Task): string {
 
 /** The task as a symbol: chord symbol, or interval name above its lower note. */
 export function symbolText(task: Task, mode: CheckMode, naming: NamingSystem): { main: string; sub: string } {
+  if (task.kind === 'chord' && task.type && task.slash) {
+    const bass = task.tones[0].note;
+    const main = chordSymbol({ root: task.root, type: task.type, bass }, naming);
+    const parts = [`${noteName(task.root, naming)}-Dur über ${noteName(bass, naming)}`];
+    if (mode === 'exact') parts.push(`tiefster Ton ${toneName(task.tones[0], true, naming)}`);
+    return { main, sub: parts.join(' · ') };
+  }
   if (task.kind === 'chord' && task.type) {
     const withBass = mode !== 'classes' && task.inversion > 0;
     const main = chordSymbol({ root: task.root, type: task.type, bass: withBass ? task.tones[0].note : null }, naming);
     const parts = [task.type.name];
+    const degree = degreeText(task, naming);
+    if (degree) parts.push(degree);
     if (mode !== 'classes') parts.push(INVERSIONS[task.inversion]);
     if (mode === 'exact') parts.push(`tiefster Ton ${toneName(task.tones[0], true, naming)}`);
     return { main, sub: parts.join(' · ') };
@@ -58,3 +83,22 @@ export function feedbackLines(task: Task, r: CheckResult, mode: CheckMode, namin
   if (r.wrongBass) lines.push(`Falscher tiefster Ton – gefragt ist ${toneName(task.tones[0], false, naming)} im Bass`);
   return lines;
 }
+
+/** "1:05" */
+export function clock(ms: number): string {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** "2,4 s" */
+export function seconds(ms: number | null): string {
+  return ms === null ? '–' : `${(ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s`;
+}
+
+export const FLOW_NAMES: Record<string, string> = {
+  count: 'Anzahl',
+  time: 'Zeit',
+  streak: 'Serie',
+  free: 'Frei',
+  repeat: 'Fehler wiederholen',
+};

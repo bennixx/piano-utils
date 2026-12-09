@@ -11,6 +11,8 @@
     from?: number;
     to?: number;
     highlights?: Record<number, Highlight>;
+    /** background colours per key (e.g. a statistics heatmap); highlights take precedence */
+    colors?: Record<number, string>;
     labels?: KeyLabels;
     naming?: NamingSystem;
     interactive?: boolean;
@@ -23,6 +25,7 @@
     from = 48,
     to = 72,
     highlights = {},
+    colors = {},
     labels = 'c',
     naming = 'de',
     interactive = true,
@@ -113,7 +116,7 @@
   oncontextmenu={(e) => e.preventDefault()}
 >
   {#each whites as m (m)}
-    <div class="key white {highlights[m] ?? ''}" data-midi={m}>
+    <div class="key white {highlights[m] ?? ''}" data-midi={m} style:background={highlights[m] ? undefined : colors[m]}>
       <span class="label">{label(m)}</span>
     </div>
   {/each}
@@ -121,6 +124,7 @@
     <div
       class="key black {highlights[b.midi] ?? ''}"
       data-midi={b.midi}
+      style:background={highlights[b.midi] ? undefined : colors[b.midi]}
       style:left="{b.left - blackWidth / 2}%"
       style:width="{blackWidth}%"
     >

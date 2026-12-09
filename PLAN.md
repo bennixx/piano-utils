@@ -45,6 +45,18 @@ Option: Quinte darf bei Vier- und Mehrklängen fehlen.
 Lösung nach einstellbarer Zeit. **Spaced Repetition:** Schwaches kommt häufiger. Statistik pro
 Note/Akkord (Heatmap auf der Klaviatur). Optional Tonart-Bezug.
 
+**Sessions** (Wunsch nach dem ersten Test am Klavier): Der Trainer zeigt nicht sofort Aufgaben,
+sondern zuerst die Einstellungen einer Session – Stufe, Ablauf (Anzahl 10–50 · Zeit 1–10 min ·
+Serie bis zum ersten Fehler · frei), Aufgaben, Darstellung und Bewertung – dazu Verlauf und
+Statistik, und einen Knopf „Session starten“. Danach folgt eine Auswertung (richtig/falsch,
+Ø Antwortzeit, beste Serie, Fehlerliste) mit „Fehler wiederholen“. Die Reaktionszeit wird bei jeder
+Aufgabe gemessen und in Verlauf und Statistik gezeigt. Spaced Repetition: pro Aufgabe ein
+gleitender Sicherheitswert; schwache und langsame Aufgaben werden öfter gezogen, die vorige nie
+direkt wieder. Statistik: Einzelnoten als Heatmap auf der Klaviatur, sonst pro Intervall/Akkordtyp,
+dazu die schwächsten Aufgaben. Tonart (Stufen 1–4): nur leitereigene Töne bzw. Akkorde, mit
+Vorzeichen im Notensystem und Stufenangabe (z. B. „V7 in G-Dur“). Verlauf und Statistik liegen im
+localStorage (Sessions auf 200 begrenzt).
+
 **Mikrofon im Trainer:** Hier muss nicht frei erkannt, sondern nur *geprüft* werden, ob die
 erwarteten Töne klingen (und keine falschen). Das ist deutlich robuster als freie Erkennung.
 Umgesetzt (Dez. 2026): Es zählt nur Klang nach einem neuen Anschlag (der nachklingende Akkord der
@@ -55,6 +67,9 @@ Gemessen an den eigenen Aufnahmen (Akkorde bis vier Töne, `tools/eval-trainer.t
 gespielt wird bei Tonnamen in 98 %, mit Umkehrung in 94 %, bei exakten Tasten in 91 % erkannt,
 etwa 0,25 s nach dem Anschlag; abgewandelte Aufgaben (ein Ton daneben, ein Ton mehr/weniger,
 andere Umkehrung) werden zu 94–96 % abgelehnt.
+Nimmt man die Aufnahmen mit fünf und mehr Tönen hinzu, sinkt die Erkennung auf 95 / 92 / 90 % –
+für Stufe 5–6 helfen „Tonnamen“ und „Optionale Töne dürfen fehlen“; MIDI und Antippen haben diese
+Grenze nicht.
 
 ### 1.3 Akkord-Erkenner
 - Gespielte Töne → Notennamen, Klaviatur, Notensystem, **Akkordsymbol + Alternativen** (C6 = Am7/C),
@@ -133,7 +148,7 @@ src/
 | 1 Fundament | Setup, PWA, Theorie-Kern + Tests, FFT + MPM, Audio-Pipeline, Eingabeschicht (Touch, MIDI, Mikro einstimmig), Klaviatur, Notensystem, App-Gerüst, Labor-Seite | erledigt |
 | 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf + Vergleich, Spreizkurve, Referenzton · Messung über Teiltöne (an eigenen Aufnahmen: im Mittel 0,65 ct von der Referenz statt 4,3 ct, A0 messbar) | erledigt |
 | 3 Mehrstimmige Erkennung | ✓ Aufnahmewerkzeug (Labor → Testaufnahmen, Export als ZIP) · ✓ Auswertung der Aufnahmen vom eigenen Klavier (`tools/`) · ✓ Pegel-Schwellen und Pegelbewertung an rohes Handy-Mikrofon angepasst · ✓ Erkennung mehrerer Töne (Vorlagen + NNLS): Tonklassen bei 36 von 43 Aufnahmen exakt · ✓ Prüf-Modus: Tonklassen 93 % richtig angenommen / 98 % falsch abgelehnt, exakte Tasten 80 % / 95 % · ✓ Labor: Live-Test „Mehrere Töne“ · offen: Basic Pitch als Vergleich | weitgehend erledigt |
-| 4 Notentrainer | ✓ Schritt 1: Stufen 1–4 (Einzelnoten, Intervalle, Drei- und Vierklänge mit Umkehrungen), Aufgabe als Noten/Tasten/Namen/Symbol, Bewertung nach Tonnamen/Umkehrung/exakt (+ „Quinte darf fehlen“), freies Üben mit Rückmeldung zu fehlenden/falschen Tönen, Prüfung über Mikrofon, MIDI und Bildschirm-Klaviatur · offen (Schritt 2): Stufen 5–6, Modi (Zeit-Challenge, Serie, Reaktionszeit), Lösung nach Zeit, Tonart-Vorzeichen, Spaced Repetition, Statistik | in Arbeit |
+| 4 Notentrainer | ✓ Schritt 1: Stufen 1–4 (Einzelnoten, Intervalle, Drei- und Vierklänge mit Umkehrungen), Aufgabe als Noten/Tasten/Namen/Symbol, Bewertung nach Tonnamen/Umkehrung/exakt (+ „Quinte darf fehlen“), Rückmeldung zu fehlenden/falschen Tönen, Prüfung über Mikrofon, MIDI und Bildschirm-Klaviatur · ✓ Schritt 2: Sessions mit Einstellungen vorab, Abläufe Anzahl/Zeit/Serie/frei, Auswertung mit „Fehler wiederholen“, Verlauf, Reaktionszeit, Lösung nach Zeit, Stufen 5–6 (erweiterte, alterierte und Slash-Akkorde), Tonart mit Vorzeichen und Stufen, Spaced Repetition, Statistik mit Heatmap · offen: Presets, Tonumfang/Hilfslinien einstellbar, Moll-Tonarten | weitgehend erledigt |
 | 5 Akkord-Erkenner | Live-Erkennung, Sammelmodus, Funktionsanalyse, Mitschrift | offen |
 | 6 Üben & Komponieren | Metronom, Lexikon, Skizzenbuch, Quintenzirkel, Export | offen |
 | 7 Optional | Gehörbildung, Blattspiel, Übetagebuch, Audio-Memos | offen |
