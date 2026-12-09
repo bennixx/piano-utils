@@ -2,7 +2,7 @@
   import { registerSW } from 'virtual:pwa-register';
   import LabPage from './features/lab/LabPage.svelte';
   import Settings from './features/settings/Settings.svelte';
-  import Placeholder from './features/Placeholder.svelte';
+  import ChordRecognizer from './features/chords/ChordRecognizer.svelte';
   import Trainer from './features/trainer/Trainer.svelte';
   import Tuner from './features/tuner/Tuner.svelte';
   import './lib/input.svelte';
@@ -57,16 +57,7 @@
   {:else if route === 'trainer'}
     <Trainer />
   {:else if route === 'akkorde'}
-    <Placeholder
-      title="Akkord-Erkenner"
-      phase={5}
-      items={[
-        'Mehrstimmige Erkennung über das Mikrofon',
-        'Sammelmodus für Arpeggien',
-        'Funktion in der gewählten Tonart',
-        'Mitschrift der Akkordfolge',
-      ]}
-    />
+    <ChordRecognizer />
   {/if}
 </main>
 

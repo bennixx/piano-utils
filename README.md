@@ -31,6 +31,7 @@ npm run tool tools/eval-partials.ts   # Teiltöne, Inharmonizität, Vergleich mi
 npm run tool tools/eval-poly.ts -- --verbose   # mehrstimmige Erkennung je Aufnahme
 npm run tool tools/eval-verify.ts     # Prüf-Modus: einzelne Analysefenster
 npm run tool tools/eval-trainer.ts    # Mikrofon-Prüfung des Trainers wie in der App (--verbose, --sweep rule|bass|rise)
+npm run tool tools/eval-chords.ts     # freie Akkord-Erkennung wie in der App (--verbose, --all, --pedal, --sweep class|window|low|bass)
 npm run tool tools/sweep-poly.ts      # Parameter-Suche
 npm run tool tools/extract-profile.ts # Teiltonprofil neu erzeugen (src/core/dsp/piano-profile.ts)
 ```

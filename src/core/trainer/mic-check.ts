@@ -8,7 +8,8 @@
  *  - a task is solved when most of the latest frames fit,
  *  - "wrong" is reported only after the sound had some time to settle.
  */
-import { ONSET_RMS, SIGNAL_RMS } from '../audio/levels';
+import { SIGNAL_RMS } from '../audio/levels';
+import { AttackDetector } from '../input/attack';
 import { DEFAULT_VERIFY, verifyChord, type VerifyMode, type VerifyOptions } from '../dsp/verify';
 import { mod } from '../theory/notes';
 import type { CheckOptions, CheckResult, Task, TaskTone } from './tasks';
@@ -124,11 +125,9 @@ export class MicChecker {
   result: CheckResult | null = null;
   private task: Task | null = null;
   private check: CheckOptions = { mode: 'classes', allowNoFifth: false };
-  private levels: number[] = [];
+  private onsets: AttackDetector;
   private results: CheckResult[] = [];
   private attacked = false;
-  /** the attack condition held in the previous frame (the level rises over several frames) */
-  private rising = false;
   /** number of attacks seen (for tests and evaluation) */
   attacks = 0;
 
@@ -138,6 +137,7 @@ export class MicChecker {
     readonly verify: Record<VerifyMode, VerifyOptions> = DEFAULT_VERIFY,
   ) {
     this.opts = { ...DEFAULT_MIC_CHECK, ...opts };
+    this.onsets = new AttackDetector(this.opts.rise, this.opts.riseFrames);
   }
 
   /** Start checking a new task: sound before the next attack is ignored. */
@@ -151,17 +151,9 @@ export class MicChecker {
   }
 
   push(f: MicFrame): MicStatus {
-    const recent = this.levels.length ? Math.min(...this.levels) : 0;
-    this.levels.push(f.rms);
-    if (this.levels.length > this.opts.riseFrames) this.levels.shift();
-    if (!this.task || this.status === 'ok') {
-      this.rising = f.rms >= ONSET_RMS && f.rms >= this.opts.rise * recent;
-      return this.status;
-    }
+    const attack = this.onsets.push(f.rms);
+    if (!this.task || this.status === 'ok') return this.status;
 
-    const rising = f.rms >= ONSET_RMS && f.rms >= this.opts.rise * recent;
-    const attack = rising && !this.rising;
-    this.rising = rising;
     if (attack) {
       this.attacks++;
       this.attacked = true;

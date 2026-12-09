@@ -79,6 +79,21 @@ Grenze nicht.
 - **Mitschrift:** aktuellen Akkord per Tipp übernehmen → Akkordfolge → Skizzenbuch.
 - Passende Skalen zum Akkord.
 
+Umgesetzt (Dez. 2026): Seite „Akkorde“ mit Eingabe über Mikrofon, MIDI und Antippen, Modi „Live“ und
+„Sammeln“, Akkordsymbol mit bis zu fünf anderen Lesarten zum Antippen, Lage (Umkehrung, fremder
+Basston), Rolle jedes Tons (1, ♭3, 5 …), Notensystem mit Vorzeichen, Tonart in Dur und Moll mit
+Stufe, Funktionssymbol (T, Sp, D, DD, Zwischendominanten, ♭VII leiterfremd …) und Skalen, die
+Tonart-eigene zuerst. Mitschrift: Akkorde übernehmen, wieder anzeigen, als Text kopieren
+(Symbole und Stufen). Mikrofon (`core/recognizer`, `tools/eval-chords.ts`): Nach jedem Anschlag
+werden die Analysefenster 4–12 gemittelt (die ersten enthalten noch den Anschlag, später wird der
+Ton mehrdeutig); eine Tonklasse klingt ab 27 % der stärksten Taste, ganz unten (unter E1) erst ab
+50 %. Gemessen an den eigenen Aufnahmen bis vier Töne: Tonklassen 97 %, Bass 94 %, Akkordname 95 %
+(Grundton und Typ 100 %), Wechsel zum nächsten Akkord mit gedämpftem Vorgänger 100 %; mit fünf und
+mehr Tönen 95 % / 91 %. Anzeige nach ~0,25 s, fest nach ~0,5 s. Grenze: Klingt der vorige Akkord
+mit Pedal weiter, stimmen nur ~2/3 der Wechsel (Abziehen des Vorher-Klangs oder „nur neu
+angeschlagene Töne“ brachten mit Pedal etwas, kosteten aber ohne Pedal mehr) – die App rät, das
+Pedal zwischen den Akkorden zu heben.
+
 ### 1.4 Weitere Features
 | Feature | Priorität |
 |---|---|
@@ -128,12 +143,13 @@ gemeinsamen Hub. Zusätzlich gibt es für das Stimmgerät den kontinuierlichen T
 ```
 src/
   core/
-    theory/    Noten, Schreibweise, Akkorde (+ Tests)
+    theory/    Noten, Schreibweise, Akkorde, Stufen/Funktionen, Skalen (+ Tests)
     dsp/       FFT, Tonhöhenerkennung (+ Tests)
     audio/     AudioEngine, Worklet, Analyse-Worker
     input/     Noten-Hub, Touch, MIDI, Mikrofon
     tuning/    Stimmgerät: Teiltonmessung, Check, Verlauf
     trainer/   Notentrainer: Aufgaben, Bewertung, Mikrofon-Prüfung
+    recognizer/ Akkord-Erkenner: freie Erkennung nach dem Anschlag
   lib/         Einstellungen, Hilfsfunktionen
   ui/          Klaviatur, Notensystem, Layout
   features/    tuner/ trainer/ chords/ metronome/ …
@@ -149,7 +165,7 @@ src/
 | 2 Stimmgerät | Live-Modus, Stimmungs-Check mit Karte, Verlauf + Vergleich, Spreizkurve, Referenzton · Messung über Teiltöne (an eigenen Aufnahmen: im Mittel 0,65 ct von der Referenz statt 4,3 ct, A0 messbar) | erledigt |
 | 3 Mehrstimmige Erkennung | ✓ Aufnahmewerkzeug (Labor → Testaufnahmen, Export als ZIP) · ✓ Auswertung der Aufnahmen vom eigenen Klavier (`tools/`) · ✓ Pegel-Schwellen und Pegelbewertung an rohes Handy-Mikrofon angepasst · ✓ Erkennung mehrerer Töne (Vorlagen + NNLS): Tonklassen bei 36 von 43 Aufnahmen exakt · ✓ Prüf-Modus: Tonklassen 93 % richtig angenommen / 98 % falsch abgelehnt, exakte Tasten 80 % / 95 % · ✓ Labor: Live-Test „Mehrere Töne“ · offen: Basic Pitch als Vergleich | weitgehend erledigt |
 | 4 Notentrainer | ✓ Schritt 1: Stufen 1–4 (Einzelnoten, Intervalle, Drei- und Vierklänge mit Umkehrungen), Aufgabe als Noten/Tasten/Namen/Symbol, Bewertung nach Tonnamen/Umkehrung/exakt (+ „Quinte darf fehlen“), Rückmeldung zu fehlenden/falschen Tönen, Prüfung über Mikrofon, MIDI und Bildschirm-Klaviatur · ✓ Schritt 2: Sessions mit Einstellungen vorab, Abläufe Anzahl/Zeit/Serie/frei, Auswertung mit „Fehler wiederholen“, Verlauf, Reaktionszeit, Lösung nach Zeit, Stufen 5–6 (erweiterte, alterierte und Slash-Akkorde), Tonart mit Vorzeichen und Stufen, Spaced Repetition, Statistik mit Heatmap · offen: Presets, Tonumfang/Hilfslinien einstellbar, Moll-Tonarten | weitgehend erledigt |
-| 5 Akkord-Erkenner | Live-Erkennung, Sammelmodus, Funktionsanalyse, Mitschrift | offen |
+| 5 Akkord-Erkenner | ✓ Live-Erkennung über Mikrofon, MIDI und Antippen, Sammelmodus, Alternativen, Funktionsanalyse in Dur und Moll, passende Skalen, Mitschrift (kopierbar) · offen: Mitschrift ins Skizzenbuch (mit Phase 6), Erkennung mit Pedal | weitgehend erledigt |
 | 6 Üben & Komponieren | Metronom, Lexikon, Skizzenbuch, Quintenzirkel, Export | offen |
 | 7 Optional | Gehörbildung, Blattspiel, Übetagebuch, Audio-Memos | offen |
 
